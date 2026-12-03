@@ -22,11 +22,11 @@
 <link rel="stylesheet" href="results.css">
 </head>
 <body>
-<header class="top">
+<header class="top" id="topbar">
   <div class="wrap">
     <a class="mark" href="#top">ActiveBench</a>
-    <nav aria-label="Sections">
-      <a href="#clock">Live clock</a><a href="#benchmark">Protocol</a><a href="#scenes">Scenes</a><a href="#views">Scored views</a><a href="#methods">Nine methods</a><a href="#raum">RAUM</a><a href="#results">Results</a><a href="#video">Video</a><a href="#recon">Reconstructions</a>
+    <nav class="chapters" id="chapters" aria-label="Chapters">
+      <a href="#scenes" data-ch="explore" title="Scenes and dynamic levels &middot; Reconstructions in 3D"><span>Explore</span><i></i></a><a href="#clock" data-ch="bench" title="Benchmark under a live clock &middot; Task and protocol &middot; Scored views"><span>Benchmark</span><i></i></a><a href="#raum" data-ch="raum" title="Our method"><span>RAUM</span><i></i></a><a href="#methods" data-ch="results" title="Nine methods, one clock &middot; Main results &middot; Video"><span>Results</span><i></i></a><a href="#tldr" data-ch="end" title="TL;DR &middot; Abstract &middot; Citation"><span>TL;DR</span><i></i></a>
     </nav>
     <span class="clock" id="clock-read" title="This page as one 300 s flight">t = 0 s</span>
     <button type="button" class="theme" id="theme-toggle" aria-label="Switch between the light and the dark theme">
@@ -36,27 +36,18 @@
       </svg>
     </button>
   </div>
-  <div class="rail" aria-hidden="true"><i id="clock-fill"></i></div>
 </header>
 
 <main id="top">
   <div class="hero" id="hero">
-    <div class="hero-top">
-      <div class="sky" aria-hidden="true">
-        <div class="dial">
-          <svg viewBox="-450 -450 900 900">
-            <circle class="dial-ring" r="420"/>
-            <circle class="dial-ticks" r="414"/>
-            <circle class="dial-ticks major" r="411"/>
-          </svg>
-          <i class="hand"></i>
-        </div>
-        <i class="actor person a1"></i><i class="actor object a2"></i><i class="actor person a3"></i><i class="actor object a4"></i>
-      </div>
-      <div class="wrap">
+    <div class="wrap hero-grid">
+      <div class="hero-head">
         <h1 class="wordmark">ActiveBench<img class="drone" id="drone-1" alt=""></h1>
         <span class="rule"></span>
         <p class="sub" id="paper-title">Benchmarking Indoor Active Reconstruction in a World That Does Not Wait</p>
+      </div>
+      <figure class="hero-film" id="hero-film" hidden></figure>
+      <div class="hero-meta">
         <p class="authors" id="authors"></p>
         <p class="affil" id="affil"></p>
         <div class="actions" id="actions"></div>
@@ -64,266 +55,249 @@
     </div>
     <div class="wrap">
       <nav class="parts" id="parts" aria-label="The two parts of this work">
-        <a class="half bench" href="#benchmark">
-          <span class="half-in">
-            <span class="half-main">
-              <span class="eyebrow">The benchmark</span>
-              <strong class="half-name">ActiveBench<svg class="half-clock" viewBox="0 0 200 200" aria-hidden="true"><rect class="hc-case" x="86" y="4" width="28" height="11" rx="3.5"/><rect class="hc-case" x="95" y="12" width="10" height="18"/><circle class="hc-track" cx="100" cy="112" r="70"/><circle class="hc-arc" cx="100" cy="112" r="70" pathLength="100" transform="rotate(-90 100 112)"/><line class="hc-hand" x1="100" y1="112" x2="100" y2="66"/><circle class="hc-case" cx="100" cy="112" r="9"/></svg></strong>
-              <span class="half-say">Active 3D reconstruction on a live clock<span class="wide">: the world, the sensors and the drone keep running while a method computes</span>.</span>
-              <span class="half-go">Explore<span class="wide"> the benchmark</span></span>
-            </span>
-            <span class="half-more">
-              <span class="fact"><b data-ab="scenes">6</b> indoor scenes</span>
-              <span class="fact"><b data-ab="levels">4</b> dynamic levels <span class="ramp"><i></i><i></i><i></i><i></i></span></span>
-              <span class="fact"><b data-ab="methods">9</b> methods</span>
-              <span class="fact"><b data-ab="flights">648</b> flights of 300&nbsp;s</span>
-            </span>
+        <a class="half bench" href="#clock">
+          <span class="eyebrow">The benchmark</span>
+          <strong class="half-name">ActiveBench<svg class="half-clock" viewBox="0 0 200 200" aria-hidden="true"><rect class="hc-case" x="86" y="4" width="28" height="11" rx="3.5"/><rect class="hc-case" x="95" y="12" width="10" height="18"/><circle class="hc-track" cx="100" cy="112" r="70"/><circle class="hc-arc" cx="100" cy="112" r="70" pathLength="100" transform="rotate(-90 100 112)"/><line class="hc-hand" x1="100" y1="112" x2="100" y2="66"/><circle class="hc-case" cx="100" cy="112" r="9"/></svg></strong>
+          <span class="half-say">Active 3D reconstruction on a live clock: the world keeps running while a method computes.</span>
+          <span class="half-more">
+            <span class="fact"><b data-ab="scenes">6</b> indoor scenes</span>
+            <span class="fact"><b data-ab="levels">4</b> dynamic levels <span class="ramp"><i></i><i></i><i></i><i></i></span></span>
+            <span class="fact"><b data-ab="methods">9</b> methods</span>
+            <span class="fact"><b data-ab="flights">648</b> flights of 300&nbsp;s</span>
           </span>
         </a>
         <a class="half raum" href="#raum">
-          <span class="half-in">
-            <span class="half-main">
-              <span class="eyebrow">The reference method</span>
-              <strong class="half-name">RAUM</strong>
-              <span class="half-say">RGB and IMU only<span class="wide">, with no given poses, depth or scene bounds</span>. It plans while it flies.</span>
-              <span class="half-go"><span class="wide">See how RAUM works</span><span class="narrow">How it works</span></span>
-            </span>
-            <span class="half-more">
-              <span class="fact"><b><span data-ab="psnr">21.09</span>&nbsp;dB</b> PSNR</span>
-              <span class="fact"><b><span data-ab="coverage">59.1</span>&nbsp;%</b> coverage</span>
-              <span class="fact aside">the highest averages of the <span data-ab="methods-word">nine</span> methods</span>
-            </span>
+          <span class="eyebrow">The reference method</span>
+          <strong class="half-name">RAUM</strong>
+          <span class="half-say">RGB and IMU only: no given poses, depth or scene bounds.</span>
+          <span class="half-more">
+            <span class="fact"><b><span data-ab="psnr">21.09</span>&nbsp;dB</b> PSNR</span>
+            <span class="fact"><b><span data-ab="coverage">59.1</span>&nbsp;%</b> coverage</span>
+            <span class="fact aside">the highest averages of the <span data-ab="methods-word">nine</span> methods</span>
           </span>
         </a>
       </nav>
     </div>
   </div>
 
-  <section id="tldr" class="tldr" aria-labelledby="tldr-h">
-    <div class="wrap">
-      <h2 id="tldr-h">TL;DR</h2>
-      <div class="tldr-body">
-        <ul>
+  <div class="chapter" data-ch="explore">
+    <section id="scenes">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>01</b>Explore</p><h2>Scenes and dynamic levels</h2></div><div data-pick="level" data-source="scenes"></div></div>
+        <div class="sceneview" id="sceneview">
+          <div class="scene-list" id="scene-list" role="group" aria-label="Scene"></div>
+          <figure class="scene-film" id="scene-film" hidden></figure>
+          <div class="panel scene-stage"><div class="plan-box" id="scene-view"></div><dl class="scene-facts" id="scene-facts"></dl></div>
+        </div>
+        <div class="key"><span class="lv">D0 static &middot; D1 to D3 add people and objects</span><span><i class="p"></i>person</span><span><i></i>object</span><span class="routes">routes <i class="r1"></i>D1 <i class="r2"></i>D2 <i class="r3"></i>D3</span><span class="cam" id="key-film" hidden><i></i>film camera: its own path, not a method&rsquo;s flight</span></div>
+      </div>
+    </section>
+
+    <section id="recon">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>01</b>Explore</p><h2 id="recon-h">Reconstructions in 3D</h2></div><div class="chips"><span class="chip world" id="chip-3d" hidden></span></div></div>
+        <p class="lede">Nine models and the ground truth, one camera.</p>
+        <div id="scene3d"></div>
+        <ul class="tags"><li>common backend: each method's images, GT poses + depth for all</li><li>own maps: baselines GT poses + depth, RAUM RGB + IMU</li><li>+30 s refinement: not ranked</li><li>pale: never observed or not in the map</li><li>reduced web models; scores from the full ones</li></ul>
+        <details class="more">
+          <summary>Same comparison as a video</summary>
+          <div class="shot plain" style="margin-top:18px"><h3>Reconstructions on one camera path</h3></div>
+          <figure class="stage"><video id="clip-common" muted playsinline controls preload="none"></video></figure>
+          <ul class="tags"><li>common backend: each method's images, GT poses + depth for all</li><li>black: never observed</li></ul>
+          <div style="height:26px"></div>
+          <figure class="stage"><video id="clip-native" muted playsinline controls preload="none"></video></figure>
+          <ul class="tags"><li>each method's own map</li><li>black: not in the map</li><li>+30 s refinement: not ranked</li></ul>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div class="chapter" data-ch="bench">
+    <section id="clock">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>02</b>Benchmark</p><h2>Benchmark under a live clock</h2></div><div data-pick="scene level" data-source="clock"></div></div>
+        <p class="lede">While a method thinks, the clock runs and people and objects move on.</p>
+        <div id="solo"></div>
+        <ul class="tags"><li>&dagger; scene box given</li><li>drone, trail, actors: GT</li><li>markers not to scale</li></ul>
+      </div>
+    </section>
+
+    <section id="benchmark">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>02</b>Benchmark</p><h2>Task and protocol</h2></div></div>
+        <div class="tiles">
+          <div class="panel tile"><div class="art" id="task-view"></div><h3>Task</h3><p>reconstruct an unknown scene</p></div>
+          <div class="panel tile"><div class="art">
+            <svg viewBox="0 0 200 200" role="img" aria-label="A stopwatch showing 300 seconds">
+              <rect x="88" y="6" width="24" height="9" rx="3" style="fill:var(--think)"/><rect x="96" y="12" width="8" height="16" style="fill:var(--think)"/>
+              <circle cx="100" cy="112" r="72" fill="none" style="stroke:var(--line)" stroke-width="13"/>
+              <circle id="budget-arc" cx="100" cy="112" r="72" fill="none" style="stroke:var(--think)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 453" transform="rotate(-90 100 112)"/>
+              <text id="budget-text" x="100" y="124" text-anchor="middle" style="font:500 38px 'Space Grotesk',sans-serif;fill:var(--ink)">300 s</text>
+            </svg></div><h3>Budget</h3><p>300 s per flight</p></div>
+          <div class="panel tile"><div class="art inputs" id="inputs-art"></div><h3>Inputs</h3><p>each method declares its own</p><div class="tile-pick" id="pick-inputs"></div></div>
+        </div>
+
+        <div class="dia" id="dia-bench">
+          <div class="dia-row"><span class="dia-lab">Prepare</span>
+            <button type="button" class="node world" data-k="episode"><b>Episode</b><small>scene &middot; actors &middot; 300 s &middot; drone limits</small></button>
+            <button type="button" class="node bench" data-k="heldout"><b>Held-out views</b><small>never shown to a method</small></button></div>
+          <div class="dia-row mid"><span class="dia-lab">Bench</span>
+            <div class="group bench"><b class="g-title">Simulator</b>
+              <button type="button" class="node" data-k="clock">One clock</button><button type="button" class="node" data-k="scene">Scene</button>
+              <button type="button" class="node" data-k="sensors">Sensors</button><button type="button" class="node" data-k="safety">Safety check</button></div>
+            <div class="links">
+              <button type="button" class="link to bench" data-k="rgbimu">RGB + IMU</button>
+              <button type="button" class="link to bench dashed" data-k="optional">optional, declared: GT pose, depth, scene prior</button>
+              <button type="button" class="link from raum" data-k="action">Action</button>
+              <button type="button" class="link to bench" data-k="accept">Accept / reject</button></div>
+            <div class="group raum"><b class="g-title">Method</b>
+              <button type="button" class="node" data-k="method">Any method, own process</button><button type="button" class="node" data-k="declares">Declares its inputs</button></div></div>
+          <div class="dia-row"><span class="dia-lab">Mark</span>
+            <button type="button" class="node bench" data-k="quality"><b>Image quality</b></button><button type="button" class="node bench" data-k="coverage"><b>Coverage</b></button>
+            <button type="button" class="node bench" data-k="w"><b>Thinking overhead (W)</b></button></div>
+          <p class="dia-note" id="note-bench" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="views">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>02</b>Benchmark</p><h2>Scored views</h2></div><div data-pick="scene level" data-source="views"></div></div>
+        <p class="lede">Every reconstruction is scored on held-out views of the scene without distractors.</p>
+        <div id="views-explorer"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="chapter" data-ch="raum">
+    <section id="raum">
+      <div class="wrap">
+        <div class="card">
+          <p class="ch-tag"><b>03</b>Our method</p>
+          <h2 class="wordmark small">RAUM<img class="drone" id="drone-2" alt=""></h2>
+          <span class="rule"></span>
+          <p>RGB + IMU only: no poses, no depth, no scene bounds</p>
+        </div>
+        <div class="dia raum" id="dia-raum">
+          <div class="lane sensors"><span class="dia-lab">Sensors</span>
+            <button type="button" class="node" data-k="rgb">RGB &middot; 10 Hz</button><button type="button" class="node" data-k="imu">IMU &middot; 100 Hz</button></div>
+          <div class="lane think"><span class="dia-lab"><b>Think</b><small>Where to go? &middot; every ~5 s</small></span>
+            <button type="button" class="node" data-k="slam">Visual-inertial SLAM</button><i class="arr"></i><button type="button" class="node" data-k="map">Gaussian map</button><i class="arr"></i>
+            <button type="button" class="node" data-k="views">View planning</button><i class="arr"></i><span class="out">Gaussian map</span><span class="pulse" aria-hidden="true"></span></div>
+          <div class="cross" aria-hidden="true"><span>scale &middot; pose &darr;</span><span>keyframes &darr;</span><span>ranked goals &middot; routes &darr;</span></div>
+          <div class="lane act"><span class="dia-lab"><b>Act</b><small>Can we get there safely? &middot; every 0.5 s</small></span>
+            <button type="button" class="node" data-k="depth">Mono depth</button><i class="arr"></i><button type="button" class="node" data-k="grid">Evidence grid</button><i class="arr"></i>
+            <button type="button" class="node" data-k="route">Route to goal</button><i class="arr"></i><span class="out">Trajectory</span><span class="pulse" aria-hidden="true"></span></div>
+          <p class="dia-note" id="note-raum" aria-live="polite"></p>
+        </div>
+        <div class="duo" style="margin-top:18px">
+          <figure class="stage"><video id="clip-flight" muted playsinline controls preload="none"></video></figure>
+          <figure class="stage"><video id="clip-cam" muted playsinline controls preload="none"></video></figure>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="chapter" data-ch="results">
+    <section id="methods">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>04</b>Results</p><h2>Nine methods, one clock</h2></div><div data-pick="scene level" data-source="methods"></div></div>
+        <div id="race"></div>
+        <div class="sub2"><h3>Scores</h3><div class="seg" id="pick-metric" role="group" aria-label="Measure: orders the table and is explained"></div></div>
+        <div class="scores">
+          <div class="panel rank" id="rank"></div>
+          <aside class="minfo" id="metric-info" aria-label="How the selected measure is taken" aria-live="polite"></aside>
+        </div>
+        <ul class="tags"><li>replay: one of the three flights per method</li><li>scores: mean of the cell&rsquo;s valid flights</li></ul>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag"><b>04</b>Results</p><h2>Main results</h2></div><div class="chips"><span class="chip" id="count"></span></div></div>
+        <div class="summary">
+          <div class="panel"><div class="panel-h"><h3>Best reconstruction</h3><span id="pick-scope"></span></div><p class="hint" id="scope-hint">common backend</p><svg id="scatter" viewBox="0 0 460 400" role="img" aria-label="Coverage against PSNR for the nine methods"></svg><p class="tip" id="tip" aria-live="polite"></p></div>
+          <div class="panel"><h3>In motion</h3><p class="hint">mean per flight</p><div class="donut" id="donut"></div><div class="rings" id="rings"></div></div>
+          <div class="panel"><h3>Inputs</h3><p class="hint raum">RGB + IMU only</p><table class="ticks" id="ticks"></table>
+            <p class="marks"><span><b class="yes">&#10003;</b>not given</span><span><b class="gen">&#9675;</b>generic box</span><span><b class="no">&ndash;</b>given</span></p></div>
+        </div>
+
+        <div class="folds">
+          <div class="fold" id="fold-board">
+            <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-board-btn" aria-expanded="false" aria-controls="fold-board-body">
+              <span class="fold-t" id="fold-board-t">All metrics</span><span class="fold-s" id="sum-board"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
+            <div class="fold-body" id="fold-board-body" role="region" aria-labelledby="fold-board-t" hidden><div class="fold-in">
+              <div class="scroll"><table id="board" class="data"></table></div>
+              <p class="note mi-line" id="board-how" aria-live="polite" hidden></p>
+              <p class="note" id="board-note"></p>
+            </div></div>
+          </div>
+
+          <div class="fold" id="fold-matrix">
+            <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-matrix-btn" aria-expanded="false" aria-controls="fold-matrix-body">
+              <span class="fold-t" id="fold-matrix-t">Per scene and per level</span><span class="fold-s" id="sum-matrix"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
+            <div class="fold-body" id="fold-matrix-body" role="region" aria-labelledby="fold-matrix-t" hidden><div class="fold-in">
+              <div class="controls"><div class="seg" id="pick-mx" role="group" aria-label="Metric"></div></div>
+              <div class="scroll"><table id="matrix" class="data heat"></table></div>
+            </div></div>
+          </div>
+
+          <div class="fold" id="fold-full">
+            <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-full-btn" aria-expanded="false" aria-controls="fold-full-body">
+              <span class="fold-t" id="fold-full-t">Per cell</span><span class="fold-s" id="sum-full"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
+            <div class="fold-body" id="fold-full-body" role="region" aria-labelledby="fold-full-t" hidden><div class="fold-in">
+              <div class="controls">
+                <span id="full-scene"></span><span id="full-level"></span><span id="full-method"></span>
+                <button class="btn ghost csv" id="csv" type="button">Download CSV</button>
+              </div>
+              <div class="scroll tall"><table id="full" class="data"></table></div>
+              <p class="note mi-line" id="full-how" aria-live="polite" hidden></p>
+              <p class="note">Mean &plusmn; standard deviation over a cell's valid flights. Times: seconds of a 300 s flight. Refused %: share of the checked motions that the safety check refused.</p>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="video">
+      <div class="wrap">
+        <div class="fold vid" id="fold-video">
+          <h2 class="fold-h"><button type="button" class="fold-btn" id="fold-video-btn" aria-expanded="false" aria-controls="fold-video-body">
+            <span class="vid-thumb" aria-hidden="true"><img id="video-thumb" alt="" loading="lazy" decoding="async"></span>
+            <span class="fold-t" id="fold-video-t">Video</span><span class="fold-s"><span class="chip" id="chip-video" hidden></span></span>
+            <span class="vid-go" aria-hidden="true"><i></i><span class="vid-word">Play</span></span></button></h2>
+          <div class="fold-body" id="fold-video-body" role="region" aria-labelledby="fold-video-t" hidden><div class="fold-in">
+            <figure class="stage"><video id="main-video" playsinline controls preload="none"></video></figure>
+          </div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="chapter closing" data-ch="end" id="release">
+    <section id="tldr" class="tldr" aria-labelledby="tldr-h">
+      <div class="wrap">
+        <div class="shot"><div class="shot-t"><p class="ch-tag">In short</p><h2 id="tldr-h">TL;DR</h2></div></div>
+        <ul class="tldr-list">
           <li>Active reconstruction methods are usually compared in static scenes, with poses and depth given and planning time left out of the budget.</li>
           <li><b>ActiveBench</b> is a simulation benchmark with unknown scene bounds, declared inputs, dynamic distractors and one live clock that never pauses: <span data-ab="scenes">6</span> indoor scenes at <span data-ab="levels">4</span> dynamic levels, from static to people and objects moving.</li>
           <li><b>RAUM</b>, our reference method, shows that this setting can be solved without privileged inputs. In <span data-ab="flights">648</span> flights of <span data-ab="methods">9</span> methods with the same 300&nbsp;s and compute, it reaches the highest average PSNR (<span data-ab="psnr">21.09</span>&nbsp;dB) and coverage (<span data-ab="coverage">59.1</span>&nbsp;%), although the baselines receive ground-truth poses and depth. Its thinking overhead is <span data-ab="overhead">7&ndash;98&times;</span> lower than that of prior methods.</li>
         </ul>
-        <details id="abstract"><summary>Abstract</summary><p id="abstract-text"></p></details>
-      </div>
-    </div>
-  </section>
-
-  <section id="clock">
-    <div class="wrap">
-      <div class="shot"><h2>Benchmark under a live clock</h2><div class="chips"><span class="chip" id="chip-solo"></span></div></div>
-      <p class="lede">While a method thinks, the clock runs and people and objects move on.</p>
-      <div id="solo"></div>
-      <ul class="tags"><li>&dagger; scene box given</li><li>drone, trail, actors: GT</li><li>markers not to scale</li></ul>
-    </div>
-  </section>
-
-  <section id="benchmark">
-    <div class="wrap">
-      <div class="shot"><h2>Task and protocol</h2></div>
-      <div class="tiles">
-        <div class="panel tile"><div class="art" id="task-view"></div><h3>Task</h3><p>reconstruct an unknown scene</p></div>
-        <div class="panel tile"><div class="art">
-          <svg viewBox="0 0 200 200" role="img" aria-label="A stopwatch showing 300 seconds">
-            <rect x="88" y="6" width="24" height="9" rx="3" style="fill:var(--think)"/><rect x="96" y="12" width="8" height="16" style="fill:var(--think)"/>
-            <circle cx="100" cy="112" r="72" fill="none" style="stroke:var(--line)" stroke-width="13"/>
-            <circle id="budget-arc" cx="100" cy="112" r="72" fill="none" style="stroke:var(--think)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 453" transform="rotate(-90 100 112)"/>
-            <text id="budget-text" x="100" y="124" text-anchor="middle" style="font:500 38px 'Space Grotesk',sans-serif;fill:var(--ink)">300 s</text>
-          </svg></div><h3>Budget</h3><p>300 s per flight</p></div>
-        <div class="panel tile"><div class="art inputs" id="inputs-art"></div><h3>Inputs</h3><p>each method declares its own</p><div class="seg small" id="pick-inputs" role="group" aria-label="Method"></div></div>
-      </div>
-
-      <div class="dia" id="dia-bench">
-        <div class="dia-row"><span class="dia-lab">Prepare</span>
-          <button type="button" class="node world" data-k="episode"><b>Episode</b><small>scene &middot; actors &middot; 300 s &middot; drone limits</small></button>
-          <button type="button" class="node bench" data-k="heldout"><b>Held-out views</b><small>never shown to a method</small></button></div>
-        <div class="dia-row mid"><span class="dia-lab">Bench</span>
-          <div class="group bench"><b class="g-title">Simulator</b>
-            <button type="button" class="node" data-k="clock">One clock</button><button type="button" class="node" data-k="scene">Scene</button>
-            <button type="button" class="node" data-k="sensors">Sensors</button><button type="button" class="node" data-k="safety">Safety check</button></div>
-          <div class="links">
-            <button type="button" class="link to bench" data-k="rgbimu">RGB + IMU</button>
-            <button type="button" class="link to bench dashed" data-k="optional">optional, declared: GT pose, depth, scene prior</button>
-            <button type="button" class="link from raum" data-k="action">Action</button>
-            <button type="button" class="link to bench" data-k="accept">Accept / reject</button></div>
-          <div class="group raum"><b class="g-title">Method</b>
-            <button type="button" class="node" data-k="method">Any method, own process</button><button type="button" class="node" data-k="declares">Declares its inputs</button></div></div>
-        <div class="dia-row"><span class="dia-lab">Mark</span>
-          <button type="button" class="node bench" data-k="quality"><b>Image quality</b></button><button type="button" class="node bench" data-k="coverage"><b>Coverage</b></button>
-          <button type="button" class="node bench" data-k="w"><b>Thinking overhead (W)</b></button></div>
-        <p class="dia-note" id="note-bench" aria-live="polite"></p>
-      </div>
-    </div>
-  </section>
-
-  <section id="scenes">
-    <div class="wrap">
-      <div class="shot"><h2>Scenes and dynamic levels</h2><div class="levels" id="pick-scene-level" role="group" aria-label="Dynamic level"></div></div>
-      <p class="lede">Three mesh scenes and three 3D Gaussian Splatting (3DGS) scenes. D0 is static; D1 to D3 add people and objects.</p>
-      <div class="sceneview" id="sceneview">
-        <div class="scene-list" id="scene-list" role="group" aria-label="Scene"></div>
-        <figure class="scene-film" id="scene-film" hidden></figure>
-        <div class="panel scene-stage"><div id="scene-view"></div><dl class="scene-facts" id="scene-facts"></dl></div>
-      </div>
-      <div class="key"><span><i class="p"></i>person</span><span><i></i>object</span><span class="routes">routes <i class="r1"></i>D1 <i class="r2"></i>D2 <i class="r3"></i>D3</span><span class="cam" id="key-film" hidden><i></i>film camera: its own path, not a method&rsquo;s flight</span></div>
-    </div>
-  </section>
-
-  <section id="views">
-    <div class="wrap">
-      <div class="shot"><h2>Scored views</h2><div class="chips"><span class="chip" id="chip-views" hidden></span></div></div>
-      <p class="lede">Every reconstruction is scored on held-out views of the scene without distractors.</p>
-      <div class="controls">
-        <div><span class="lab" id="lab-vscene">Scene</span><div class="seg" id="pick-views-scene" role="group" aria-labelledby="lab-vscene"></div></div>
-        <div><span class="lab" id="lab-vlevel">Level</span><div class="levels" id="pick-views-level" role="group" aria-labelledby="lab-vlevel"></div></div>
-      </div>
-      <div id="views-explorer"></div>
-    </div>
-  </section>
-
-  <section id="methods">
-    <div class="wrap">
-      <div class="shot"><h2>Nine methods</h2><div class="chips"><span class="chip" id="chip-cell" hidden></span></div></div>
-      <div class="controls">
-        <div><span class="lab" id="lab-scene">Scene</span><div class="seg" id="pick-scene" role="group" aria-labelledby="lab-scene"></div></div>
-        <div><span class="lab" id="lab-level">Level</span><div class="levels" id="pick-level" role="group" aria-labelledby="lab-level"></div></div>
-      </div>
-      <div id="race"></div>
-      <ul class="tags"><li>one of the three flights per method</li></ul>
-      <div class="sub2"><h3>Scores</h3><div class="seg" id="pick-metric" role="group" aria-label="Measure: orders the table and is explained"></div></div>
-      <div class="scores">
-        <div class="panel rank" id="rank"></div>
-        <aside class="minfo" id="metric-info" aria-label="How the selected measure is taken" aria-live="polite"></aside>
-      </div>
-      <p class="note">Mean of the valid flights in this scene and level, three per method.</p>
-    </div>
-  </section>
-
-  <section id="raum">
-    <div class="wrap">
-      <div class="card">
-        <h2 class="wordmark small">RAUM<img class="drone" id="drone-2" alt=""></h2>
-        <span class="rule"></span>
-        <p class="ours">our method</p>
-        <p>RGB + IMU only: no poses, no depth, no scene bounds</p>
-      </div>
-      <div class="dia raum" id="dia-raum">
-        <div class="lane sensors"><span class="dia-lab">Sensors</span>
-          <button type="button" class="node" data-k="rgb">RGB &middot; 10 Hz</button><button type="button" class="node" data-k="imu">IMU &middot; 100 Hz</button></div>
-        <div class="lane think"><span class="dia-lab"><b>Think</b><small>Where to go? &middot; every ~5 s</small></span>
-          <button type="button" class="node" data-k="slam">Visual-inertial SLAM</button><i class="arr"></i><button type="button" class="node" data-k="map">Gaussian map</button><i class="arr"></i>
-          <button type="button" class="node" data-k="views">View planning</button><i class="arr"></i><span class="out">Gaussian map</span><span class="pulse" aria-hidden="true"></span></div>
-        <div class="cross" aria-hidden="true"><span>scale &middot; pose &darr;</span><span>keyframes &darr;</span><span>ranked goals &middot; routes &darr;</span></div>
-        <div class="lane act"><span class="dia-lab"><b>Act</b><small>Can we get there safely? &middot; every 0.5 s</small></span>
-          <button type="button" class="node" data-k="depth">Mono depth</button><i class="arr"></i><button type="button" class="node" data-k="grid">Evidence grid</button><i class="arr"></i>
-          <button type="button" class="node" data-k="route">Route to goal</button><i class="arr"></i><span class="out">Trajectory</span><span class="pulse" aria-hidden="true"></span></div>
-        <p class="dia-note" id="note-raum" aria-live="polite"></p>
-      </div>
-      <div class="duo" style="margin-top:18px">
-        <figure class="stage"><video id="clip-flight" muted playsinline controls preload="none"></video></figure>
-        <figure class="stage"><video id="clip-cam" muted playsinline controls preload="none"></video></figure>
-      </div>
-    </div>
-  </section>
-
-  <section id="results">
-    <div class="wrap">
-      <div class="shot"><h2>Main results</h2><div class="seg" id="pick-scope" role="group" aria-label="Scope of the plot"></div></div>
-      <div class="summary">
-        <div class="panel"><h3>Best reconstruction</h3><p class="hint" id="scope-hint">common backend</p><svg id="scatter" viewBox="0 0 460 400" role="img" aria-label="Coverage against PSNR for the nine methods"></svg><p class="tip" id="tip" aria-live="polite"></p></div>
-        <div class="panel"><h3>In motion</h3><p class="hint">mean per flight</p><div class="donut" id="donut"></div><div class="rings" id="rings"></div></div>
-        <div class="panel"><h3>Inputs</h3><p class="hint raum">RGB + IMU only</p><table class="ticks" id="ticks"></table>
-          <p class="marks"><span><b class="yes">&#10003;</b>not given</span><span><b class="gen">&#9675;</b>generic box</span><span><b class="no">&ndash;</b>given</span></p></div>
-      </div>
-      <p class="count" id="count"></p>
-
-      <div class="folds">
-        <div class="fold" id="fold-board">
-          <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-board-btn" aria-expanded="false" aria-controls="fold-board-body">
-            <span class="fold-t" id="fold-board-t">All metrics</span><span class="fold-s" id="sum-board"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
-          <div class="fold-body" id="fold-board-body" role="region" aria-labelledby="fold-board-t" hidden><div class="fold-in">
-            <div class="scroll"><table id="board" class="data"></table></div>
-            <p class="note mi-line" id="board-how" aria-live="polite" hidden></p>
-            <p class="note" id="board-note"></p>
-          </div></div>
-        </div>
-
-        <div class="fold" id="fold-matrix">
-          <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-matrix-btn" aria-expanded="false" aria-controls="fold-matrix-body">
-            <span class="fold-t" id="fold-matrix-t">Per scene and per level</span><span class="fold-s" id="sum-matrix"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
-          <div class="fold-body" id="fold-matrix-body" role="region" aria-labelledby="fold-matrix-t" hidden><div class="fold-in">
-            <div class="controls"><div><span class="lab" id="lab-mx">Metric</span><div class="seg" id="pick-mx" role="group" aria-labelledby="lab-mx"></div></div></div>
-            <div class="scroll"><table id="matrix" class="data heat"></table></div>
-          </div></div>
-        </div>
-
-        <div class="fold" id="fold-full">
-          <h3 class="fold-h"><button type="button" class="fold-btn" id="fold-full-btn" aria-expanded="false" aria-controls="fold-full-body">
-            <span class="fold-t" id="fold-full-t">Per cell</span><span class="fold-s" id="sum-full"></span><span class="fold-c" aria-hidden="true"></span></button></h3>
-          <div class="fold-body" id="fold-full-body" role="region" aria-labelledby="fold-full-t" hidden><div class="fold-in">
-            <div class="controls">
-              <div><span class="lab">Scene</span><div class="seg" id="full-scene" role="group" aria-label="Scene"></div></div>
-              <div><span class="lab">Level</span><div class="seg" id="full-level" role="group" aria-label="Level"></div></div>
-              <div><span class="lab">Method</span><div class="seg" id="full-method" role="group" aria-label="Method"></div></div>
-              <button class="btn ghost csv" id="csv" type="button">Download CSV</button>
-            </div>
-            <div class="scroll tall"><table id="full" class="data"></table></div>
-            <p class="note mi-line" id="full-how" aria-live="polite" hidden></p>
-            <p class="note">Mean &plusmn; standard deviation over a cell's valid flights. Times: seconds of a 300 s flight. Refused %: share of the checked motions that the safety check refused.</p>
-          </div></div>
+        <details class="more" id="abstract"><summary>Abstract</summary><p id="abstract-text"></p></details>
+        <div class="cite" id="cite" hidden><div class="cite-h"><h3>Citation</h3><button class="btn ghost" id="copy-bib" type="button">Copy BibTeX</button></div><pre class="bib" id="bib"></pre></div>
+        <div class="sign">
+          <p class="wordmark small">ActiveBench<img class="drone" id="drone-3" alt=""></p>
+          <span class="rule"></span>
+          <p id="closing-line">The benchmark, all adapters and RAUM will be released.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section id="video">
-    <div class="wrap">
-      <div class="fold vid" id="fold-video">
-        <h2 class="fold-h"><button type="button" class="fold-btn" id="fold-video-btn" aria-expanded="false" aria-controls="fold-video-body">
-          <span class="vid-thumb" aria-hidden="true"><img id="video-thumb" alt="" loading="lazy" decoding="async"></span>
-          <span class="fold-t" id="fold-video-t">Video</span><span class="fold-s"><span class="chip" id="chip-video" hidden></span></span>
-          <span class="vid-go" aria-hidden="true"><i></i><span class="vid-word">Play</span></span></button></h2>
-        <div class="fold-body" id="fold-video-body" role="region" aria-labelledby="fold-video-t" hidden><div class="fold-in">
-          <figure class="stage"><video id="main-video" playsinline controls preload="none"></video></figure>
-        </div></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="recon">
-    <div class="wrap">
-      <div class="shot"><h2>Reconstructions</h2><div class="chips"><span class="chip" id="chip-3d" hidden></span></div></div>
-      <p class="lede">Each method's model of the scene, side by side under one shared camera.</p>
-      <div id="scene3d"></div>
-      <ul class="tags"><li>common backend: each method's images, GT poses + depth for all</li><li>own maps: baselines GT poses + depth, RAUM RGB + IMU</li><li>+30 s refinement: not ranked</li><li>pale: never observed or not in the map</li><li>reduced web models; scores from the full ones</li></ul>
-      <details class="more">
-        <summary>Same comparison as a video</summary>
-        <div class="shot" style="margin-top:18px"><h3>Reconstructions on one camera path</h3></div>
-        <figure class="stage"><video id="clip-common" muted playsinline controls preload="none"></video></figure>
-        <ul class="tags"><li>common backend: each method's images, GT poses + depth for all</li><li>black: never observed</li></ul>
-        <div style="height:26px"></div>
-        <figure class="stage"><video id="clip-native" muted playsinline controls preload="none"></video></figure>
-        <ul class="tags"><li>each method's own map</li><li>black: not in the map</li><li>+30 s refinement: not ranked</li></ul>
-      </details>
-    </div>
-  </section>
-
-  <div class="closing" id="release">
-    <div class="wrap">
-      <p class="wordmark small" style="margin-bottom:0">ActiveBench<img class="drone" id="drone-3" alt=""></p>
-      <span class="rule"></span>
-      <p id="closing-line">The benchmark, all adapters and RAUM will be released.</p>
-      <div id="cite" hidden><pre class="bib" id="bib"></pre><button class="btn ghost" id="copy-bib" type="button">Copy BibTeX</button></div>
-    </div>
+    </section>
   </div>
 </main>
 
 <footer><div class="wrap"><p>ActiveBench is based on Habitat-Sim.</p><p id="foot-2"></p></div></footer>
 
+<script src="state.js"></script>
 <script src="data.js"></script>
 <script src="theme.js"></script>
 <script src="replay.js"></script>

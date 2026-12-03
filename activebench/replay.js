@@ -3,7 +3,11 @@
    t thinking, r refused, w waiting) and the tracks of the scene's people and objects. Three views share one clock
    each: Race (nine tiles), Solo (one method, the clock large) and SceneView (the world alone). Names, colours and
    glyphs are those of the video's legend. Colours are tokens of page.css, read through ABTheme when a frame is
-   drawn; a change of theme draws every view again, with the plan picture of that theme. */
+   drawn; a change of theme draws every view again, with the plan picture of that theme.
+
+   Every plan is drawn into a box whose size the stylesheet gives (the same for every scene), the plan as large as
+   the box allows: nothing on the page moves when another scene is shown. A view plays while it is on screen and
+   rests otherwise; one button plays and pauses it. Until its cell has arrived a view says so. */
 window.ABReplay = (function () {
   'use strict';
   const T = window.ABTheme;
@@ -12,7 +16,7 @@ window.ABReplay = (function () {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'text') n.textContent = v; else if (k === 'on') for (const [e, f] of Object.entries(v)) n.addEventListener(e, f); else n.setAttribute(k, v); }
-    for (const kid of kids.flat()) if (kid != null) n.append(kid); return n; };
+    for (const kid of kids.flat(Infinity)) if (kid != null) n.append(kid); return n; };
 
   /* cells arrive as scripts, so the page also opens from disk */
   const pending = {};
@@ -23,7 +27,7 @@ window.ABReplay = (function () {
       if (window.ABTracks[key]) return resolve(prepare(window.ABTracks[key]));
       const s = el('script', { src: 'assets/tracks/' + key + '.js' });
       s.onload = () => window.ABTracks[key] ? resolve(prepare(window.ABTracks[key])) : reject(new Error('no tracks for ' + key));
-      s.onerror = () => reject(new Error('tracks of ' + key + ' did not load'));
+      s.onerror = () => { delete pending[key]; reject(new Error('tracks of ' + key + ' did not load')); };      // asked again the next time
       document.head.append(s);
     });
     return pending[key];
@@ -67,21 +71,10 @@ window.ABReplay = (function () {
   const visible = (node, clock, wanted) => { if (!('IntersectionObserver' in window)) return;
     new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (wanted() && !still) clock.play(); } else clock.pause(); }), { threshold: .25 }).observe(node); };
 
-  /* drawing */
-  function fit(canvas, aspect) {
-    const r = Math.min(2, devicePixelRatio || 1);
-    let w = canvas.clientWidth || 300;
-    if (aspect) {                                    // a plan: as wide as its box allows, a large one at most 540 px high
-      const box = canvas.parentNode, cs = getComputedStyle(box);
-      if (box.classList.contains('rp-body')) { canvas.style.width = ''; w = Math.max(60, canvas.clientWidth); }   // a tile: the plan keeps its column, the numbers stand beside it
-      else {
-        w = Math.max(60, box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-        if (canvas.classList.contains('big') && w * aspect > 540) w = Math.round(540 / aspect);
-        canvas.style.width = w + 'px'; canvas.style.marginInline = 'auto';
-      }
-    }
-    const h = Math.round(w * aspect);
-    if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); canvas.style.height = h + 'px'; }
+  /* drawing: the canvas has its box from the stylesheet; its pixels follow the box */
+  function fit(canvas) {
+    const r = Math.min(2, devicePixelRatio || 1), w = Math.max(40, canvas.clientWidth), h = Math.max(8, canvas.clientHeight);
+    if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
     const g = canvas.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return [g, w, h];
   }
   function frameOf(cell, w, h, pad) {
@@ -89,7 +82,6 @@ window.ABReplay = (function () {
     const ox = (w - s * (x1 - x0)) / 2, oy = (h - s * (y1 - y0)) / 2;
     return { s, px: x => ox + (x - x0) * s, py: y => oy + (y - y0) * s, ox, oy, pw: s * (x1 - x0), ph: s * (y1 - y0) };
   }
-  const aspectOf = cell => { const [x0, y0, x1, y1] = cell.plan.bounds; return Math.max(.5, Math.min(1.15, (y1 - y0) / (x1 - x0))); };
   const at = (arr, f) => { const i = Math.min(arr.length - 1, Math.floor(f)), j = Math.min(arr.length - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
   function drawPlan(g, cell, fr) { const im = cell.pic(); if (im) g.drawImage(im, fr.ox, fr.oy, fr.pw, fr.ph); }
   function drawActors(g, cell, fr, f, level, size) {
@@ -114,24 +106,44 @@ window.ABReplay = (function () {
     return [x, y];
   }
   function drawStrip(canvas, m, color, f, n) {
-    const [g, w, h] = fit(canvas, 0); canvas.style.height = ''; const H = canvas.clientHeight || 14;
-    if (canvas.height !== Math.round(H * (canvas.width / w))) { canvas.height = Math.round(H * (canvas.width / w)); g.setTransform(canvas.width / w, 0, 0, canvas.width / w, 0, 0); }
+    const [g, w, H] = fit(canvas);
     g.clearRect(0, 0, w, H); g.fillStyle = T.css('--track-bg'); g.fillRect(0, 0, w, H);
+    if (!m) return;
     const k = Math.floor(f), step = w / (n - 1); let i = 0;
     while (i < k) { let j = i; const c = m.state[i]; while (j < k && m.state[j] === c) j++;
       g.fillStyle = c === 'm' ? color : T.css(STATE[c]); const top = c === 'm' ? 0 : H / 2; g.fillRect(i * step, top, Math.max(.6, (j - i) * step), H - top); i = j; }
     g.fillStyle = T.css('--ink'); g.fillRect(Math.min(w - 1.5, f * step), 0, 1.5, H);
   }
   const mmss = t => Math.round(t) + ' s';
-  function toolbar(clock, onSpeed) {
-    const play = el('button', { class: 'rp-play', type: 'button', 'aria-label': 'Play or pause', on: { click: () => { clock.wanted = !clock.playing; clock.playing ? clock.pause() : clock.play(); } } });
-    const range = el('input', { type: 'range', min: 0, max: clock.duration, step: .5, value: 0, class: 'rp-range', 'aria-label': 'Time in the flight', on: { input: e => { clock.seek(Number(e.target.value)); } } });
-    const time = el('span', { class: 'rp-time', text: 't = 0 s' });
-    const speeds = el('span', { class: 'rp-speeds' }, [8, 24, 60].map(s => el('button', { type: 'button', 'aria-pressed': String(clock.speed === s), text: s + 'x',
-      on: { click: e => { clock.speed = s; [...e.target.parentNode.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); if (onSpeed) onSpeed(s); } } })));
-    const bar = el('div', { class: 'rp-bar' }, play, range, time, speeds);
-    bar.sync = t => { play.dataset.state = clock.playing ? 'playing' : 'paused'; if (document.activeElement !== range) range.value = t; time.textContent = 't = ' + mmss(t); };
+  /* the controls of a replay: one button (play, pause), the time of the flight, and a slider on it that follows the
+     clock unless a finger or the pointer holds it */
+  function playButton(clock) {
+    return el('button', { class: 'rp-play', type: 'button', 'aria-label': 'Play the replay', on: { click: () => { clock.wanted = !clock.playing; clock.playing ? clock.pause() : clock.play(); } } });
+  }
+  function slider(clock, cls) {
+    const range = el('input', { type: 'range', min: 0, max: clock.duration, step: .5, value: 0, class: cls, 'aria-label': 'Time in the flight', on: { input: e => { clock.seek(Number(e.target.value)); } } });
+    let held = false;
+    range.addEventListener('pointerdown', () => { held = true; }); ['pointerup', 'pointercancel', 'blur'].forEach(ev => range.addEventListener(ev, () => { held = false; }));
+    range.sync = t => { if (!held) range.value = t; range.setAttribute('aria-valuetext', 'second ' + Math.round(t) + ' of ' + Math.round(clock.duration)); };
+    return range;
+  }
+  function toolbar(clock) {
+    const play = playButton(clock), range = slider(clock, 'rp-range'), time = el('span', { class: 'rp-time', text: 't = 0 s' });
+    const bar = el('div', { class: 'rp-bar' }, play, range, time);
+    bar.sync = t => { dress(play, clock); range.sync(t); time.textContent = 't = ' + mmss(t); };
     return bar;
+  }
+  const dress = (play, clock) => { play.dataset.state = clock.playing ? 'playing' : 'paused'; play.setAttribute('aria-label', clock.playing ? 'Pause the replay' : 'Play the replay'); };
+  /* what a view says while its cell is on the way, or when it did not come */
+  function waiter(box) {
+    const p = el('p', { class: 'rp-wait', role: 'status', hidden: '' }); box.append(p);
+    return { loading() { p.textContent = 'Loading the recorded flights…'; p.hidden = false; }, failed() { p.textContent = 'The recorded flights did not load.'; p.hidden = false; }, done() { p.hidden = true; } };
+  }
+  /* show(scene, level) of a view: the newest request wins, whatever order the cells arrive in */
+  function shower(wait, take) {
+    let asked = 0;
+    return (scene, level) => { const mine = ++asked; wait.loading();
+      return load(scene, level).then(cell => { if (mine !== asked) return cell; wait.done(); take(cell); return cell; }, err => { if (mine === asked) wait.failed(); throw err; }); };
   }
 
   /* Race: nine tiles on one clock */
@@ -143,54 +155,61 @@ window.ABReplay = (function () {
       t.root = el('div', { class: 'rp-tile' + (m.ours ? ' ours' : '') },
         el('div', { class: 'rp-name' }, el('i', { style: 'background:' + T.ink(m) }), el('span', { text: m.label }), m.ours ? el('b', { text: 'ours' }) : null),
         el('div', { class: 'rp-body' }, t.plan = el('canvas', { class: 'rp-plan' }),
-          el('div', { class: 'rp-stats' }, el('small', { text: 'in motion' }), t.moved = el('span', { text: '–' }), t.lab2 = el('small', { text: 'path' }), t.second = el('span', { text: '–' }))),
+          el('div', { class: 'rp-stats' }, el('small', { text: 'in motion' }), t.moved = el('span', { text: '–' }), t.lab2 = el('small', { text: 'coverage' }), t.second = el('span', { text: '–' }))),
         t.strip = el('canvas', { class: 'rp-strip' }));
       grid.append(t.root); });
-    host.textContent = ''; host.append(grid, bar);
+    host.textContent = ''; host.classList.add('rp-race'); host.append(bar, el('p', { class: 'rp-key', text: 'per method: seconds in motion, coverage' }), grid);      // the key of the two numbers where the tiles are too small to label them
+    const wait = waiter(host);
     function draw(t) {
       const cell = view.cell; bar.sync(t); if (!cell) return;
       const f = t / cell.dt;
-      methods.forEach(m => { const tile = tiles[m.key], d = cell.methods[m.key], [g, w, h] = fit(tile.plan, aspectOf(cell)), fr = frameOf(cell, w, h, 3);
+      methods.forEach(m => { const tile = tiles[m.key], d = cell.methods[m.key], [g, w, h] = fit(tile.plan), fr = frameOf(cell, w, h, 3);
         g.clearRect(0, 0, w, h); drawPlan(g, cell, fr); drawActors(g, cell, fr, f, view.level, 2.2);
         tile.root.classList.toggle('none', !d || !d.valid);
-        if (!d || !d.valid) { tile.moved.textContent = '–'; tile.second.textContent = 'no valid flight'; const [sg, sw] = fit(tile.strip, 0); sg.clearRect(0, 0, sw, 20); return; }
+        if (!d || !d.valid) { tile.moved.textContent = '–'; tile.lab2.textContent = 'no valid flight'; tile.second.textContent = ''; drawStrip(tile.strip, null, null, 0, cell.n); return; }
         drawTrack(g, d, fr, f, T.series(m), 1.5, 3);
         tile.moved.textContent = Math.round(at(d.moved, f)) + ' s';
         if (d.coverage_t) { tile.lab2.textContent = 'coverage'; tile.second.textContent = (at(d.coverage_t, f) / 10).toFixed(1) + ' %'; }
         else { tile.lab2.textContent = 'coverage at 300 s'; tile.second.textContent = d.final && d.final.coverage != null ? Number(d.final.coverage).toFixed(1) + ' %' : '–'; }
         drawStrip(tile.strip, d, T.series(m), f, cell.n); });
     }
-    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return load(scene, level).then(cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); clock.duration = cell.duration_s; draw(clock.t); return cell; }); } };
+    const show = shower(wait, cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); clock.duration = cell.duration_s; draw(clock.t); });
+    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return show(scene, level); } };
     addEventListener('resize', () => draw(clock.t)); T.on(() => draw(clock.t)); visible(host, clock, () => clock.wanted !== false && opts.autoplay !== false);
     return api;
   }
 
-  /* Solo: one method, the clock and its state large */
+  /* Solo: one method, the clock and its state large. The strip of the flight's states under the plan is also the
+     slider of its time; the legend of the four states says what each is. */
+  const GLOSS = { m: 'a command is executing', t: 'the method computes its next move', r: 'time lost after a refused motion', w: 'for the next request' };
   function Solo(host, methods, opts = {}) {
     const view = { cell: null, level: 0, method: opts.method || methods[0].key };
     const clock = Clock(300, t => draw(t)); clock.wanted = true; clock.speed = opts.speed || 8;
     const plan = el('canvas', { class: 'rp-plan big' }), strip = el('canvas', { class: 'rp-strip big' }), big = el('div', { class: 'rp-clock', text: 't = 0 s' }), pill = el('div', { class: 'rp-pill', text: 'moving' });
-    const moved = el('span'), stood = el('span'), bar = toolbar(clock);
-    const pick = el('div', { class: 'seg rp-pick', role: 'group', 'aria-label': 'Method' }, methods.map(m => el('button', { type: 'button', 'aria-pressed': String(m.key === view.method), text: m.label,
-      on: { click: e => { view.method = m.key; [...e.target.parentNode.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); draw(clock.t); } } })));
+    const moved = el('span'), stood = el('span'), play = playButton(clock), range = slider(clock, 'rp-over');
+    const select = el('select', { 'aria-label': 'Method', on: { change: e => { view.method = e.target.value; draw(clock.t); } } }, methods.map(m => el('option', { value: m.key, text: m.label })));
+    select.value = view.method;
+    const stage = el('div', { class: 'rp-stage' }, plan, el('div', { class: 'rp-scrub' }, strip, range));
     host.textContent = '';
-    host.append(el('div', { class: 'rp-solo' }, el('div', { class: 'rp-stage' }, plan, strip, el('div', { class: 'rp-legend' }, ['m', 't', 'r', 'w'].map(k => el('span', { 'data-k': k }, el('i'), NAME[k])))),
-      el('div', { class: 'rp-side' }, big, pill, el('dl', { class: 'rp-facts' }, el('dt', { text: 'in motion' }), el('dd', {}, moved), el('dt', { text: 'standing still' }), el('dd', {}, stood)), pick,
-        el('dl', { class: 'rp-gloss' }, el('dt', { text: 'thinking' }), el('dd', { text: 'the method computes its next move' }), el('dt', { text: 'refused' }), el('dd', { text: 'time lost after a refused motion' }),
-          el('dt', { text: 'waiting' }), el('dd', { text: 'for the next request' })))), bar);
+    host.append(el('div', { class: 'rp-solo' }, stage,
+      el('div', { class: 'rp-side' }, el('div', { class: 'rp-now' }, play, big), pill, el('dl', { class: 'rp-facts' }, el('dt', { text: 'in motion' }), el('dd', {}, moved), el('dt', { text: 'standing still' }), el('dd', {}, stood)),
+        el('label', { class: 'choice' }, el('span', { text: 'Method' }), select),
+        el('dl', { class: 'rp-gloss' }, ['m', 't', 'r', 'w'].map(k => [el('dt', { 'data-k': k }, el('i'), NAME[k]), el('dd', { text: GLOSS[k] })])))));
+    const wait = waiter(stage);
     function draw(t) {
-      const cell = view.cell; bar.sync(t); big.textContent = 't = ' + mmss(t); if (opts.onTick) opts.onTick(t); if (!cell) return;
-      const m = methods.find(x => x.key === view.method), d = cell.methods[view.method], f = t / cell.dt, [g, w, h] = fit(plan, aspectOf(cell)), fr = frameOf(cell, w, h, 8);
+      const cell = view.cell; dress(play, clock); range.sync(t); big.textContent = 't = ' + mmss(t); if (opts.onTick) opts.onTick(t); if (!cell) return;
+      const m = methods.find(x => x.key === view.method), d = cell.methods[view.method], f = t / cell.dt, [g, w, h] = fit(plan), fr = frameOf(cell, w, h, 8);
       g.clearRect(0, 0, w, h); drawPlan(g, cell, fr); drawActors(g, cell, fr, f, view.level, 4.5);
       host.style.setProperty('--m', T.ink(m));
-      if (!d || !d.valid) { pill.textContent = 'no valid flight'; pill.dataset.k = 'w'; return; }
+      if (!d || !d.valid) { pill.textContent = 'no valid flight'; pill.dataset.k = 'w'; moved.textContent = stood.textContent = '–'; drawStrip(strip, null, null, 0, cell.n); return; }
       const k = d.state[Math.min(d.state.length - 1, Math.floor(f))], [x, y] = drawTrack(g, d, fr, f, T.series(m), 2.6, 6);
       if (k !== 'm') { g.strokeStyle = T.css(k === 'w' ? '--ink-3' : STATE[k]); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 13, 0, 6.2832); g.stroke(); }
       pill.textContent = NAME[k]; pill.dataset.k = k;
       moved.textContent = Math.round(at(d.moved, f)) + ' s'; stood.textContent = Math.round(t - at(d.moved, f)) + ' s';
       drawStrip(strip, d, T.series(m), f, cell.n);
     }
-    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return load(scene, level).then(cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); return cell; }); } };
+    const show = shower(wait, cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); });
+    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return show(scene, level); } };
     addEventListener('resize', () => draw(clock.t)); T.on(() => draw(clock.t)); visible(host, clock, () => clock.wanted !== false);
     return api;
   }
@@ -213,17 +232,20 @@ window.ABReplay = (function () {
     const view = { cell: null, level: 3, cam: null };
     const clock = Clock(300, t => draw(t)); clock.wanted = true; clock.speed = opts.speed || 8;
     const plan = el('canvas', { class: 'rp-plan big' }), bar = opts.bare ? null : toolbar(clock);
-    host.textContent = ''; host.append(plan); if (bar) host.append(bar);
+    const box = el('div', { class: 'rp-box' }, plan);                    // the plan fills this box, whose size the stylesheet gives
+    host.textContent = ''; host.append(box); if (bar) host.append(bar);
+    const wait = waiter(box);
     function draw(t) {
       const cell = view.cell; if (view.cam) t = view.cam.time(); if (bar) bar.sync(t); if (!cell) return;
-      const [g, w, h] = fit(plan, aspectOf(cell)), fr = frameOf(cell, w, h, 8), f = t / cell.dt;
+      const [g, w, h] = fit(plan), fr = frameOf(cell, w, h, 8), f = t / cell.dt;
       g.clearRect(0, 0, w, h); drawPlan(g, cell, fr);
       for (const a of cell.actors) { if (a.level > view.level) continue; g.strokeStyle = T.css(LEVEL[a.level]); g.globalAlpha = .22; g.lineWidth = 1.2; g.setLineDash(a.kind === 'person' ? [] : [4, 4]); g.beginPath();
         for (let i = 0; i < cell.n; i += 2) { const X = fr.px(a.X[i]), Y = fr.py(a.Y[i]); i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       drawActors(g, cell, fr, f, view.level, opts.bare ? 3 : 5);
       if (view.cam) drawCamera(g, fr, view.cam);
     }
-    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return load(scene, 'd3').then(cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); return cell; }); },
+    const show = shower(wait, cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); });
+    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); if (view.cell) draw(clock.t); return show(scene, 'd3'); },       // the D3 cell holds the actors of every level
       follow(cam) { const had = !!view.cam; view.cam = cam || null; if (bar) bar.hidden = !!cam; clock.wanted = !cam;
         if (cam) clock.pause(); else if (had && !still) clock.play(); draw(clock.t); },
       redraw() { draw(clock.t); } };

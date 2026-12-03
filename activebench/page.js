@@ -5,7 +5,7 @@
 (async function () {
   'use strict';
   const AB = window.AB || await fetch('data.json').then(r => r.json());
-  const R = window.ABReplay, Th = window.ABTheme;
+  const R = window.ABReplay, Th = window.ABTheme, Sel = window.ABSel;
   const $ = (s, r = document) => r.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs = {}, ...kids) => {
@@ -31,19 +31,48 @@
     host.textContent = '';
     items.forEach(([key, label]) => host.append(el('button', { type: 'button', 'data-key': key, 'aria-pressed': String(get() === key), text: label, on: { click: () => { set(key); press(host, b => b.dataset.key === key); } } })));
   };
-  const levelSwitch = (host, get, set) => {
-    host.textContent = '';
-    levels.forEach((l, i) => { if (i) host.append(el('span', { text: '→' }));
-      host.append(el('button', { type: 'button', 'data-key': l.key, 'aria-pressed': String(get() === l.key), text: l.label, title: l.text || '', on: { click: () => { set(l.key); press(host, b => b.dataset.key === l.key); } } })); });
+  /* a choice among many as one pill (a select): a method, the scope of a plot, a filter of a table */
+  const pill = (label, items, get, set, name) => { const select = el('select', { 'aria-label': name || label, on: { change: e => set(e.target.value) } },
+      items.map(it => Array.isArray(it[1]) ? el('optgroup', { label: it[0] }, it[1].map(([k, t]) => el('option', { value: k, text: t }))) : el('option', { value: it[0], text: it[1] })));
+    select.value = get(); return el('label', { class: 'choice' }, label ? el('span', { text: label }) : null, select); };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, saving = !!(navigator.connection || {}).saveData;
+
+  /* the page's one selection of scene and level (state.js). Every section that shows a cell carries the same picker:
+     the scene as a select, the level as four chips ([data-pick] in page.html names the parts). A section far from
+     the viewport takes a new selection when it comes near (nearby), so that a choice does not fetch the pictures of
+     the whole page; its boxes keep their size meanwhile. */
+  document.querySelectorAll('[data-pick]').forEach(host => {
+    const parts = host.dataset.pick.split(' '), source = host.dataset.source || 'page'; host.classList.add('pick');
+    const select = parts.includes('scene') ? pill('', scenes.map(s => [s.key, sceneName(s.key) + ' · ' + kindOf(s.key)]), () => Sel.get().scene, k => Sel.set({ scene: k }, source), 'Scene') : null;
+    const chips = parts.includes('level') ? el('div', { class: 'levels', role: 'group', 'aria-label': 'Dynamic level' },
+      levels.map(l => el('button', { type: 'button', 'data-key': l.key, text: l.label, title: l.text || '', on: { click: () => Sel.set({ level: l.key }, source) } }))) : null;
+    const sync = () => { const now = Sel.get(); if (select) select.lastChild.value = now.scene; if (chips) press(chips, b => b.dataset.key === now.level); };
+    host.append(...[select, chips].filter(Boolean)); sync(); Sel.on(sync);
+  });
+  const nearby = (node, apply) => {
+    const s = { near: !('IntersectionObserver' in window), dirty: true };
+    const run = () => { if (!s.near) { s.dirty = true; return; } s.dirty = false; apply(Sel.get()); };
+    if (s.near) run(); else new IntersectionObserver(es => { s.near = es[es.length - 1].isIntersecting; if (s.near && s.dirty) run(); }, { rootMargin: '500px 0px' }).observe(node);
+    Sel.on(run);
   };
 
-  /* the clock of this page: its position as the time of one 300 s flight; the budget ring follows it */
-  const fill = $('#clock-fill'), clock = $('#clock-read'), arc = $('#budget-arc'), C = 2 * Math.PI * 72;
+  /* the header: the chapters as segments. A line runs down the page with the scroll position, from the top of the
+     window at the start to its bottom at the end; a chapter is filled as far as the line has passed through it, and
+     the chapter the line is in is the current one. The clock reads the same position as the time of one 300 s flight. */
+  const clock = $('#clock-read'), arc = $('#budget-arc'), C = 2 * Math.PI * 72, bar = $('#topbar');
+  const chapters = [...document.querySelectorAll('.chapter[data-ch]')].map(node => ({ node, link: $('#chapters a[data-ch="' + node.dataset.ch + '"]') })).filter(c => c.link);
+  let ticking = false;
   const tick = () => {
-    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-    fill.style.width = (100 * p) + '%'; clock.textContent = 't = ' + Math.round(300 * p) + ' s';
+    ticking = false;
+    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0, head = bar.offsetHeight, line = head + (innerHeight - head) * p;
+    let current = null;
+    chapters.forEach(c => { const r = c.node.getBoundingClientRect(); c.link.style.setProperty('--p', Math.min(1, Math.max(0, (line - r.top) / (r.height || 1))).toFixed(4)); if (line >= r.top - 1) current = c; });
+    chapters.forEach(c => { if (c === current) c.link.setAttribute('aria-current', 'true'); else c.link.removeAttribute('aria-current'); });
+    clock.textContent = 't = ' + Math.round(300 * p) + ' s';
   };
-  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick);
+  const ask = () => { if (!ticking) { ticking = true; requestAnimationFrame(tick); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+  if ('ResizeObserver' in window) new ResizeObserver(ask).observe(document.body);          // a fold opens, a picture arrives: the chapters move
   ['#drone-1', '#drone-2', '#drone-3'].forEach(id => { $(id).src = site.drone || 'assets/ui/drone.png'; });
 
   /* hero */
@@ -51,7 +80,7 @@
   if (site.anonymous || !(paper.authors || []).length) { authors.textContent = 'Anonymous authors'; affil.textContent = site.venue || ''; }
   else {
     paper.authors.forEach((a, i) => authors.append(el('span', {}, a.name, el('sup', { text: [...(a.affiliations || []), ...(a.marks || [])].join(',') })), i < paper.authors.length - 1 ? ', ' : ''));
-    (paper.affiliations || []).forEach((a, i) => affil.append(el('sup', { text: String(i + 1) }), a, i < paper.affiliations.length - 1 ? ' · ' : ''));
+    (paper.affiliations || []).forEach((a, i) => affil.append(el('span', {}, el('sup', { text: String(i + 1) }), a), i < paper.affiliations.length - 1 ? ' · ' : ''));
     [...(paper.author_notes || []), site.venue].filter(Boolean).forEach(t => affil.append(el('br'), t));
   }
   const links = site.links || {}, actions = $('#actions');
@@ -60,14 +89,14 @@
                         : el('span', { class: 'btn', 'aria-disabled': 'true' }, label, el('small', { text: note || 'with the release' }))));
   actions.append(el('a', { class: 'btn ghost', href: '#video', text: 'Video' }));
   $('#abstract-text').textContent = paper.abstract || '';
-  if (window.ABHero) window.ABHero.init(AB);                                   // the two halves and the TL;DR (hero.js)
+  if (window.ABHero) window.ABHero.init(AB);                                   // the film, the two parts and the TL;DR (hero.js)
 
-  /* a benchmark with a live clock: one recorded flight, the method is the visitor's choice */
-  const heroScene = site.hero_scene || (scenes[0] || {}).key, heroLevel = site.hero_level || 'd3';
+  /* a benchmark with a live clock: one recorded flight of the selected scene and level, the method is the visitor's choice */
   if (R) {
-    R.Solo($('#solo'), M, { method: site.solo_method || M[0].key, speed: 8, onTick: t => { arc.setAttribute('stroke-dasharray', (C * Math.max(.01, t / 300)).toFixed(1) + ' ' + C.toFixed(1)); $('#budget-text').textContent = Math.round(t) + ' s'; } }).show(heroScene, heroLevel).catch(() => { $('#solo').textContent = 'The recorded flights did not load.'; });
-    $('#chip-solo').textContent = chipOf(heroScene, heroLevel);
-    R.SceneView($('#task-view'), { bare: true, speed: 8 }).show(site.task_scene || heroScene, 'd3').catch(() => {});
+    const solo = R.Solo($('#solo'), M, { method: site.solo_method || M[0].key, speed: 8, onTick: t => { arc.setAttribute('stroke-dasharray', (C * Math.max(.01, t / 300)).toFixed(1) + ' ' + C.toFixed(1)); $('#budget-text').textContent = Math.round(t) + ' s'; } });
+    nearby($('#clock'), now => solo.show(now.scene, now.level).catch(() => {}));
+    const task = R.SceneView($('#task-view'), { bare: true, speed: 8 });
+    nearby($('#benchmark'), now => task.show(now.scene, now.level).catch(() => {}));
   }
 
   /* inputs: what the chosen method reads */
@@ -81,10 +110,10 @@
      ['scene box', uses(m, 'scene_box'), raw(m, 'scene_box') === 'generic' ? 'generic, 40 m' : raw(m, 'scene_box') === 'gt' ? 'ground truth' : null]].forEach(([label, on, sub]) =>
       inArt.append(el('span', { class: 'in ' + (on ? 'on' : 'off') }, el('b', { text: label }), el('small', { text: on ? (sub || 'given') : 'not given' }))));
   };
-  seg($('#pick-inputs'), M.map(m => [m.key, m.label]), () => inSel.key, k => { inSel.key = k; drawInputs(); });
+  $('#pick-inputs').append(pill('Method', M.map(m => [m.key, m.label]), () => inSel.key, k => { inSel.key = k; drawInputs(); }));
   drawInputs();
 
-  /* diagrams: select a part, read what it does */
+  /* diagrams: point at a part or select it, read what it does */
   const DIA = {
     episode: 'Episode: a scene, the distractors of its level, a takeoff pose, 300 s, and the limits of the drone.',
     heldout: 'Held-out views: every reconstruction is scored on them, against the scene without distractors.',
@@ -110,27 +139,27 @@
     route: 'Route to goal: admits the first goal whose route keeps the drone body clear, issues a timed trajectory, and checks it again every 0.5 s.' };
   [['#dia-bench', '#note-bench', 'clock'], ['#dia-raum', '#note-raum', 'slam']].forEach(([root, note, first]) => {
     const host = $(root), out = $(note), pick = k => { out.textContent = DIA[k] || ''; host.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); };
-    host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => pick(b.dataset.k))); pick(first);
+    host.querySelectorAll('[data-k]').forEach(b => { b.addEventListener('click', () => pick(b.dataset.k)); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') pick(b.dataset.k); }); }); pick(first);
   });
 
   /* scenes: the world alone, and beside the plan a camera film of the scene (assets/flythrough/index.js, window.ABFlythrough):
      a fly-through rendered by the simulator while the episode's clock runs in real time, once per level along the same
      camera path and clock, so that the films of a scene are frame-aligned and differ by the level's people and objects
      only. The camera path was made for the film and is not a flight. The section's level chips choose the film: the
-     film of the chosen level is fetched (only that one, of the selected scene, and not before the pane is near the
-     viewport), set to the running film's time and faded in when it can play from there; a level seen before is still
-     there. A film plays muted while the pane is on screen and the tab is visible, from the frame of its poster. With
+     film of the chosen level is fetched (only that one, of the selected scene, and only while the pane is on screen
+     or the visitor asked for it), set to the running film's time and faded in when it can play from there; a level
+     seen before is still there. A film plays muted while the pane is on screen and the tab is visible, from the frame
+     of its poster; away from the viewport a new selection waits until the pane comes near again. With
      reduced motion or a data-saving connection, or where the browser does not start it, the poster of the chosen level
      waits for the play button. The plan follows the film's clock and shows its camera. */
-  const sv = { scene: heroScene, level: 'd3' }, list = $('#scene-list'), sceneView = R ? R.SceneView($('#scene-view'), { speed: 8 }) : null;
+  const list = $('#scene-list'), sceneView = R ? R.SceneView($('#scene-view'), { speed: 8 }) : null;
   const films = (window.ABFlythrough || {}).scenes || {};
   const film = (() => {
     const host = $('#scene-film'); if (!host || !sceneView || !Object.keys(films).length) return null;
     const poster = el('img', { class: 'sf-poster', alt: '', decoding: 'async' }), reel = el('div', { class: 'sf-reel' });
     const tag = el('span', { class: 'sf-tag' }), none = el('p', { class: 'sf-none', text: 'No camera film of this scene.' }), view = el('div', { class: 'sf-view', role: 'img' }, poster, reel, tag, none);
-    const play = el('button', { class: 'rp-play', type: 'button' }), range = el('input', { type: 'range', class: 'rp-range', min: 0, max: 30, step: .1, value: 0, 'aria-label': 'Time in the camera film' }), time = el('span', { class: 'rp-time' });
-    const bar = el('div', { class: 'rp-bar' }, play, range, time);
-    host.append(view, bar); host.hidden = false; $('#sceneview').classList.add('filmed'); $('#key-film').hidden = false;
+    const play = el('button', { class: 'rp-play hf-play', type: 'button' }), time = el('span', { class: 'sf-time' });      // the controls of the first screen's film: one button on the picture
+    host.append(view, time, play); host.hidden = false; $('#sceneview').classList.add('filmed'); $('#key-film').hidden = false;
     /* s.on: the film on screen (one per level of the scene, kept once fetched); s.next: the chosen level's film while it gets ready to take over */
     const s = { key: null, e: null, level: null, near: false, seen: false, wanted: !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData, at: null, raf: 0, on: null, next: null, z: 0 };
     let slots = {};
@@ -143,8 +172,6 @@
     const dress = () => { const on = playing(), t = cur();
       play.dataset.state = on ? 'playing' : 'paused'; play.setAttribute('aria-label', on ? 'Pause the camera film' : 'Play the camera film');
       if (!s.e) return;
-      if (document.activeElement !== range || on) range.value = t;
-      range.setAttribute('aria-valuetext', 'second ' + Math.round(t) + ' of ' + Math.round(s.e.duration_s));
       time.textContent = 't = ' + Math.round(s.e.t0 + t) + ' s'; sceneView.redraw(); };
     const start = v => { const p = v.play(); if (p && p.catch) p.catch(err => { if (err && err.name === 'NotAllowedError') { s.wanted = false; dress(); } }); };
     /* the incoming film is set to the time of the film on screen: a little ahead of a running one (it starts when that one arrives there), exactly at a resting one */
@@ -173,25 +200,24 @@
       reel.append(video); return o; })());
     const load = force => { const f = s.e && s.e.levels[s.level]; if (!f || !s.near) return;
       if (!live() && poster.getAttribute('src') !== f.poster) poster.src = f.poster;          // before a film is on, the poster of the chosen level
-      if (!(s.wanted || force || live())) return;
+      if (!(force || live())) return;                                                          // the film itself only once the pane is on screen (sync) or the visitor asks
       const o = slot(s.level); if (o === s.on) { s.next = null; return; }
       if (o === s.next) return;                                                              // on its way already
       s.next = o; o.lead = 0; if (o.src !== f.src) { o.src = f.src; o.video.src = f.src; o.video.load(); } else arm(o); };
-    const sync = () => { const go = !!s.e && s.wanted && s.seen && !document.hidden; if (go) load();
+    const sync = () => { const go = !!s.e && s.wanted && s.seen && !document.hidden; if (go) load(true);
       const v = live(); if (v && go && v.paused) start(v); else if (v && !go && !v.paused) v.pause();
       if (s.next && !go) handover();
       dress(); };
     const toggle = () => { s.wanted = !playing(); if (s.wanted) s.near = s.seen = true; sync(); };
     play.addEventListener('click', toggle); view.addEventListener('click', toggle);
-    range.addEventListener('input', () => { if (!s.e) return; s.near = true; s.at = Number(range.value); load(true); const v = live(); if (v) { v.currentTime = s.at; s.at = null; if (s.next) arm(s.next); } dress(); });
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { s.near = true; load(); } }), { rootMargin: '600px 0px' }).observe(host);
-      new IntersectionObserver(es => es.forEach(en => { s.seen = en.isIntersecting; sync(); }), { threshold: .2 }).observe(view);
+      new IntersectionObserver(es => es.forEach(en => { s.near = en.isIntersecting; if (s.near) { load(); sync(); } }), { rootMargin: '600px 0px' }).observe(host);
+      new IntersectionObserver(es => es.forEach(en => { s.seen = en.isIntersecting; sync(); }), { threshold: .35 }).observe(view);
     } else s.near = s.seen = true;
     document.addEventListener('visibilitychange', sync);
     const words = (n, one, many) => n + ' ' + (n === 1 ? one : many);
     const label = () => { const d = (sceneOf(s.key).distractors || {})[s.level], name = (levels.find(l => l.key === s.level) || {}).label || s.level.toUpperCase();
-      tag.textContent = ''; tag.append(el('b', { text: name }), el('span', { class: 'counts' }, d ? [el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))] : el('span', { text: 'static' })));
+      tag.textContent = ''; tag.append(el('b', { text: sceneName(s.key) + ' · ' + name }), el('span', { class: 'counts' }, d ? [el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))] : el('span', { text: 'static' })));
       view.setAttribute('aria-label', 'Camera film through the ' + sceneName(s.key) + ' at level ' + name + (d ? ', with its ' + words(d.people ?? 0, 'person', 'people') + ' and ' + words(d.objects ?? 0, 'moving object', 'moving objects')
         : ', the static scene without people or moving objects') + '. The camera path was made for this film; it is not a flight of a method.'); };
     return { state: s, slots: () => slots, set(key, level) {
@@ -199,28 +225,33 @@
       if (e !== s.e) {                                     // another scene: the films of the one before are let go
         Object.values(slots).forEach(o => { o.video.pause(); o.video.removeAttribute('src'); o.video.load(); o.video.remove(); }); slots = {};
         Object.assign(s, { key, e, level: null, on: null, next: null, at: null }); view.classList.remove('live'); poster.removeAttribute('src');
-        if (e) range.max = e.duration_s;
         sceneView.follow(e ? { path: e.camera, time: () => e.t0 + cur(), pose } : null);
       }
-      const has = !!e && !!e.levels[level]; host.classList.toggle('none', !has); bar.hidden = !e;
+      const has = !!e && !!e.levels[level]; host.classList.toggle('none', !has); play.hidden = time.hidden = !has;
       if (!e) { tag.textContent = ''; view.removeAttribute('aria-label'); dress(); return; }
       if (level !== s.level) { s.level = level; label(); }
       load(!!live()); sync(); } };
   })();
-  const drawScenes = () => {
-    list.textContent = '';
-    scenes.forEach(s => { const d = (s.distractors || {})[sv.level];
-      list.append(el('button', { type: 'button', class: 'scene-row', 'aria-pressed': String(s.key === sv.scene), on: { click: () => { sv.scene = s.key; drawScenes(); } } },
-        el('span', {}, el('b', { text: sceneName(s.key) }), el('small', { text: s.key + ' · ' + kindOf(s.key) })),
-        el('span', { class: 'counts' }, d ? [el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))] : el('span', { text: 'static' })))); });
-    const s = sceneOf(sv.scene), facts = $('#scene-facts'); facts.textContent = '';
-    [['floor', num(s.area_m2) != null ? fmt(s.area_m2, 0) + ' m²' : null], ['ceiling', num(s.ceiling_m) != null ? fmt(s.ceiling_m, 1) + ' m' : null], ['layout', sceneName(s.key).includes(s.layout) ? null : s.layout]]
+  /* the six scenes as a strip of pictures (the poster of each scene's film at the selected level): the page's scene
+     selector at its largest. The pictures are fetched once the strip reaches the screen. Under the plan, the
+     selected scene's own name and size. */
+  const thumbs = { seen: !('IntersectionObserver' in window) };
+  const rows = scenes.map(s => { const img = el('img', { alt: '', decoding: 'async' }), counts = el('span', { class: 'counts' });
+    const b = el('button', { type: 'button', class: 'scene-row', on: { click: () => Sel.set({ scene: s.key }, 'scenes') } }, img, counts, el('span', { class: 'cap' }, el('b', { text: sceneName(s.key) })));
+    list.append(b); return { s, b, img, counts }; });
+  const drawScenes = now => {
+    rows.forEach(({ s, b, img, counts }) => { const d = (s.distractors || {})[now.level], f = ((films[s.key] || {}).levels || {})[now.level];
+      b.setAttribute('aria-pressed', String(s.key === now.scene)); if (f && thumbs.seen && img.getAttribute('src') !== f.poster) img.src = f.poster; img.hidden = !f || !img.getAttribute('src');
+      b.setAttribute('aria-label', sceneName(s.key) + ', ' + kindOf(s.key) + (d ? ', ' + (d.people ?? 0) + ' people and ' + (d.objects ?? 0) + ' objects at this level' : ', static at this level'));
+      counts.textContent = ''; counts.append(...(d ? [el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))] : [el('span', { text: 'static' })])); });
+    const s = sceneOf(now.scene), facts = $('#scene-facts'); facts.textContent = '';
+    [['scene', s.key + ' · ' + kindOf(s.key)], ['floor', num(s.area_m2) != null ? fmt(s.area_m2, 0) + ' m²' : null], ['ceiling', num(s.ceiling_m) != null ? fmt(s.ceiling_m, 1) + ' m' : null], ['layout', sceneName(s.key).includes(s.layout) ? null : s.layout]]
       .filter(f => f[1]).forEach(([k, v]) => facts.append(el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
-    if (sceneView) sceneView.show(sv.scene, sv.level).catch(() => {});
-    if (film) film.set(sv.scene, sv.level);
+    if (sceneView) sceneView.show(now.scene, now.level).catch(() => {});
+    if (film) film.set(now.scene, now.level);
   };
-  levelSwitch($('#pick-scene-level'), () => sv.level, k => { sv.level = k; drawScenes(); });
-  drawScenes();
+  drawScenes(Sel.get()); Sel.on(drawScenes);
+  if (!thumbs.seen) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); thumbs.seen = true; drawScenes(Sel.get()); } }, { rootMargin: '80px 0px' }).observe(list);
 
   /* how each measure is taken. The wording follows the paper: its section on the evaluation metrics, the caption of
      its main table, and the supplement's sections on scoring, on repeats and on the time split of a flight. The four
@@ -295,7 +326,7 @@
      beside the table says how it is taken. The panel holds every card in one grid cell, so it keeps its size. */
   const METRICS = [{ key: 'moving_s', label: 'In motion', head: 'in motion s', d: 0, up: true }, { key: 'W', label: 'W', head: 'W', d: 2, up: false },
     { key: 'coverage', label: 'Coverage', head: 'coverage %', d: 1, up: true }, { key: 'psnr', label: 'PSNR', head: 'PSNR dB', d: 2, up: true }];
-  const st = { scene: heroScene, level: heroLevel, metric: 'W' }, rank = $('#rank'), info = $('#metric-info'), pick = $('#pick-metric'), raceView = R ? R.Race($('#race'), M) : null;
+  const st = Object.assign(Sel.get(), { metric: 'W' }), rank = $('#rank'), info = $('#metric-info'), pick = $('#pick-metric'), raceView = R ? R.Race($('#race'), M) : null;
   const strip = (m, c) => {
     const parts = [['moving', num(c.moving_s), Th.ink(m)], ['thinking', num(c.thinking_s), STATE.thinking], ['refused', num(c.refused_s), STATE.refused], ['waiting', num(c.waiting_s), STATE.waiting]];
     const total = parts.reduce((s, p) => s + (p[1] || 0), 0);
@@ -323,17 +354,30 @@
   };
   const showInfo = () => info.querySelectorAll('.mi').forEach(n => n.classList.toggle('on', n.dataset.key === st.metric));
   function pickMetric(k) { st.metric = k; press(pick, b => b.dataset.key === k); drawRank(); showInfo(); }
-  const drawCell = () => { $('#chip-cell').textContent = chipOf(st.scene, st.level); if (raceView) raceView.show(st.scene, st.level).catch(() => { $('#race').textContent = 'The recorded flights did not load.'; }); drawRank(); };
-  seg($('#pick-scene'), scenes.map(s => [s.key, sceneName(s.key)]), () => st.scene, k => { st.scene = k; drawCell(); });
-  levelSwitch($('#pick-level'), () => st.level, k => { st.level = k; drawCell(); });
+  drawRank();
+  if (raceView) nearby($('#methods'), now => { raceView.show(now.scene, now.level).catch(() => {}); });
+  Sel.on(now => { st.scene = now.scene; st.level = now.level; drawRank(); });
   seg(pick, METRICS.map(m => [m.key, m.label]), () => st.metric, pickMetric);
   pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-controls', 'metric-info'));
-  info.append(...METRICS.map(m => miCard(m.key))); showInfo();
-  drawCell();
+  info.append(...METRICS.map(m => miCard(m.key))); showInfo(); pickMetric(st.metric);
 
   /* clips and the video */
-  const setVideo = (video, clip) => { if (!clip || !clip.src) { video.closest('figure').hidden = true; return; } video.poster = clip.poster || ''; video.src = clip.src; };
-  setVideo($('#clip-flight'), clips.flight); setVideo($('#clip-cam'), clips.camera_vs_map); setVideo($('#clip-common'), clips.cmp_common); setVideo($('#clip-native'), clips.cmp_native);
+  /* a clip shows its poster once it is near the viewport and fetches nothing of the film before it plays. The two
+     clips of RAUM play by themselves, muted and again and again, while more than half in view (not with reduced
+     motion or a data-saving connection, and not after the visitor paused one); the others wait for their controls. */
+  const setVideo = (video, clip, auto) => { if (!clip || !clip.src) { video.closest('figure').hidden = true; return; }
+    const s = { armed: false, seen: false, held: false, mine: false };
+    const arm = () => { if (s.armed) return; s.armed = true; video.poster = clip.poster || ''; video.src = clip.src; };
+    if (!('IntersectionObserver' in window)) { arm(); return; }
+    new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) arm(); }, { rootMargin: '600px 0px' }).observe(video);
+    if (!auto || still || saving) return;
+    video.loop = true; video.muted = true;
+    const sync = () => { const go = s.seen && !s.held && !document.hidden;
+      if (go && video.paused) { arm(); const p = video.play(); if (p && p.catch) p.catch(() => { s.held = true; }); } else if (!go && !video.paused) { s.mine = true; video.pause(); } };
+    video.addEventListener('pause', () => { if (s.mine) s.mine = false; else if (s.seen) s.held = true; }); video.addEventListener('play', () => { s.held = false; });
+    new IntersectionObserver(es => { s.seen = es[es.length - 1].isIntersecting; sync(); }, { threshold: .55 }).observe(video);
+    document.addEventListener('visibilitychange', sync); };
+  setVideo($('#clip-flight'), clips.flight, true); setVideo($('#clip-cam'), clips.camera_vs_map, true); setVideo($('#clip-common'), clips.cmp_common); setVideo($('#clip-native'), clips.cmp_native);
   if (!clips.cmp_common && !clips.cmp_native && $('#recon details.more')) $('#recon details.more').hidden = true;
   /* the video: a slim row until it is opened; nothing of the film loads before that (its source is set on opening).
      The row's button opens and plays it; a link to #video (the hero's Video button, the nav) opens it and scrolls to it. */
@@ -408,7 +452,7 @@
       el('text', { svg: 1, class: 'lab', 'data-for': ours.key, x: op.x - 16, y: op.y - 22, 'text-anchor': 'end', style: 'font-weight:600', text: ours.label }));
     if (scStage && !Mo.still()) { if (scStage.played) moveScatter(before); else { scStage.reset(); enterScatter(); } }
   };
-  seg($('#pick-scope'), [['all', 'All'], ...levels.map(l => [l.key, l.label]), ...scenes.map(s => [s.key, sceneName(s.key)])], () => scope.key, k => { scope.key = k; drawScatter(); });
+  $('#pick-scope').append(pill('', [['all', 'all flights'], ['one level', levels.map(l => [l.key, l.label])], ['one scene', scenes.map(s => [s.key, sceneName(s.key)])]], () => scope.key, k => { scope.key = k; drawScatter(); }, 'Flights in the plot'));
   drawScatter();
   if (scStage) Mo.onVisible(sc, () => scStage.play(), .4);
 
@@ -447,7 +491,7 @@
       Mo.onVisible(ticks, () => ts.play(), .4); }
   } else ticks.closest('.panel').hidden = true;
   const flights = M.reduce((s, m) => s + (num(m.main.flights) || 0), 0);
-  $('#count').textContent = (flights || 648) + ' flights: ' + M.length + ' methods × ' + scenes.length + ' scenes × ' + levels.length + ' levels × 3 repeats';
+  $('#count').textContent = (flights || 648) + ' flights = ' + M.length + ' methods × ' + scenes.length + ' scenes × ' + levels.length + ' levels × 3 repeats';
 
   /* all results */
   const inputKeys = Object.keys(inputLabels);
@@ -497,22 +541,20 @@
   /* the scored views, and every method at the same view */
   const V = window.ABViews, planOf = scene => R.load(scene, 'd3').then(cell => { const first = Object.values(cell.methods).find(m => m.valid && m.X); return { plan: cell.plan, get img() { return cell.pic(); }, redraw: f => cell.redraws.add(f), takeoff: first ? [first.X[0], first.Y[0]] : null }; });   // img: the plan picture of the current theme, null until loaded
   if (V && R) {
-    const vx = { scene: heroScene, level: 'd3' }, ex = V.Explorer($('#views-explorer'), { scene: vx.scene, level: vx.level, methods: M, label: k => (M.find(m => m.key === k) || {}).label || k, plan: planOf });
-    const goViews = () => { $('#chip-views').textContent = chipOf(vx.scene, vx.level); ex.show(vx.scene, vx.level).catch(() => { $('#views-explorer').textContent = 'The views of this scene did not load.'; }); };
-    seg($('#pick-views-scene'), scenes.map(s => [s.key, sceneName(s.key)]), () => vx.scene, k => { vx.scene = k; goViews(); });
-    levelSwitch($('#pick-views-level'), () => vx.level, k => { vx.level = k; goViews(); });
-    goViews();
+    const ex = V.Explorer($('#views-explorer'), Object.assign(Sel.get(), { methods: M, label: k => (M.find(m => m.key === k) || {}).label || k, plan: planOf }));
+    nearby($('#views'), now => ex.show(now.scene, now.level).catch(() => {}));
   }
 
   /* the reconstructions as navigable scenes */
   const S3 = window.ABScene3D, splats = window.ABSplats, s3host = $('#scene3d');
   if (S3 && splats && V && R && Object.keys(splats.cells || {}).length) {
-    const s3 = S3.mount(s3host, { index: splats, gt: window.ABGroundTruth, methods: M, camera: site.camera, reference: 'random-walk', scenes, levels, sceneName, scene: heroScene, level: 'd3', views: V.load, plan: planOf });
-    const chip = () => { $('#chip-3d').textContent = chipOf(s3.state.scene, s3.state.level); };
-    chip(); s3host.addEventListener('click', () => setTimeout(chip, 0));
+    const s3 = S3.mount(s3host, Object.assign({ index: splats, gt: window.ABGroundTruth, methods: M, camera: site.camera, reference: 'random-walk', scenes, levels, sceneName, views: V.load, plan: planOf }, Sel.get()));
+    const chip = () => { const c = $('#chip-3d'); c.textContent = chipOf(s3.state.scene, s3.state.level); c.hidden = false; };       // the cell the viewer shows
+    chip(); s3host.addEventListener('click', () => setTimeout(chip, 0)); Sel.on(() => setTimeout(chip, 0));
     window.__s3 = s3;
   } else if (s3host) {                                    // a copy without the 3D models: the recorded camera path takes the section
     const sec = $('#recon'), more = sec.querySelector('details.more'); sec.classList.add('no3d'); if (more) more.open = true;
+    $('#recon-h').textContent = 'Reconstructions on one camera path';
   }
 
   /* every scene, level and method */
@@ -535,14 +577,14 @@
       ...FULL.map(([k, , d, sd], i) => el('td', { class: i === 0 ? 'sep' : '' }, r.c.note && k === 'coverage' ? 'no valid flight' : fmt(r.val(k), d), sd && num(r.c[sd]) != null ? el('span', { class: 'sd', text: ' ± ' + fmt(r.c[sd], d) }) : null)))));
     full.append(body);
   };
-  seg($('#full-scene'), [['all', 'All'], ...scenes.map(s => [s.key, sceneName(s.key)])], () => fl.scene, k => { fl.scene = k; drawFull(); });
-  seg($('#full-level'), [['all', 'All'], ...levels.map(l => [l.key, l.label])], () => fl.level, k => { fl.level = k; drawFull(); });
-  seg($('#full-method'), [['all', 'All'], ...M.map(m => [m.key, m.label])], () => fl.method, k => { fl.method = k; drawFull(); });
+  $('#full-scene').append(pill('Scene', [['all', 'all'], ...scenes.map(s => [s.key, sceneName(s.key)])], () => fl.scene, k => { fl.scene = k; drawFull(); }));
+  $('#full-level').append(pill('Level', [['all', 'all'], ...levels.map(l => [l.key, l.label])], () => fl.level, k => { fl.level = k; drawFull(); }));
+  $('#full-method').append(pill('Method', [['all', 'all'], ...M.map(m => [m.key, m.label])], () => fl.method, k => { fl.method = k; drawFull(); }));
   drawFull();
 
   /* the three tables are folded away; a line says what each holds */
   $('#sum-board').textContent = 'inputs, image quality, coverage, W, time in motion';
-  $('#sum-matrix').textContent = 'coverage or PSNR';
+  $('#sum-matrix').textContent = 'coverage or PSNR, by scene and by level';
   $('#sum-full').textContent = 'scene × level × method: ' + scenes.length * levels.length * M.length + ' rows, ' + FULL.length + ' measures, CSV';
   if (Mo) ['#fold-board', '#fold-matrix', '#fold-full'].forEach(id => Mo.fold($(id)));
   else document.querySelectorAll('#results .fold-body').forEach(b => { b.hidden = false; });
@@ -562,5 +604,5 @@
       () => { const r = document.createRange(); r.selectNodeContents($('#bib')); getSelection().removeAllRanges(); getSelection().addRange(r); }));
   }
   $('#foot-2').textContent = site.footer || '';
-  tick();
+  tick(); addEventListener('load', ask);
 })();

@@ -29,8 +29,9 @@ window.ABRemote = (function () {
   const dirOf = u => u.slice(base.length).split(/[?#]/)[0].split('/').slice(0, -1).join('/');   // splats/<cell>/<model>, gt/<scene>
   const subs = new Set(), states = new Map(), stats = { sent: 0, ok: 0, kept: 0, bytes: 0, limited: 0, retried: 0, failed: 0 };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const say = (dir, state, until) => { if (state === 'ok' && !states.has(dir)) { subs.forEach(f => f({ dir, state: 'file' })); return; }
-    if (state === 'ok') states.delete(dir); else states.set(dir, { state, until }); subs.forEach(f => f({ dir, state, until })); };
+  /* what the viewer hears: a model's state, and every file that arrives (piece: one of a model's streamed pieces, so its pane has something to draw) */
+  const say = (dir, state, until, u) => { const piece = !!u && /\.radc$/.test(u.split(/[?#]/)[0]); if (state === 'ok' && !states.has(dir)) { subs.forEach(f => f({ dir, state: 'file', piece })); return; }
+    if (state === 'ok') states.delete(dir); else states.set(dir, { state, until }); subs.forEach(f => f({ dir, state, until, piece })); };
   let native = null, store = null, limit = null, puts = 0;
 
   /* the browser's Cache Storage, where there is one (secure contexts; some private windows refuse it) */
@@ -47,13 +48,13 @@ window.ABRemote = (function () {
     const dir = dirOf(u), was = states.get(dir);
     if (was && was.state === 'gone') { if (/\.rad$/.test(u.split(/[?#]/)[0])) throw new TypeError('not available: ' + u); return new Promise(() => { /* a piece of a model that is not there: asked once, not again */ }); }
     const cache = range ? null : await open(), hit = cache && await cache.match(u).catch(() => null);
-    if (hit) { stats.kept++; say(dir, 'ok'); return hit; }
+    if (hit) { stats.kept++; say(dir, 'ok', 0, u); return hit; }
     for (let n = 0; ; n++) {
       while (limit) { say(dir, 'limit', limit.until); await limit.over; }
       let res = null;
       try { stats.sent++; res = await native(u, { mode: 'cors', credentials: 'omit', headers: range ? { Range: range } : undefined, signal }); }
       catch (err) { if (signal && signal.aborted) throw err; }
-      if (res && res.ok) { stats.ok++; stats.bytes += Number(res.headers.get('Content-Length')) || 0; keep(cache, u, res); say(dir, 'ok'); return res; }
+      if (res && res.ok) { stats.ok++; stats.bytes += Number(res.headers.get('Content-Length')) || 0; keep(cache, u, res); say(dir, 'ok', 0, u); return res; }
       if (res && res.status === 429) {                                 // the host's limit: everything waits for the time it names
         stats.limited++; if (!limit) { const ms = pause(res, n); limit = { until: Date.now() + ms, over: sleep(ms).then(() => { limit = null; }) }; }
         continue; }

@@ -39,7 +39,7 @@
 }
 
 /* the video: a slim row (poster, title, length, a play button) until it is opened */
-#video { padding-block: 4px; }
+#video { padding-block: 0 56px; }
 .fold.vid { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .vid .fold-btn { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 12px 10px 10px; border-radius: var(--r); }
 .vid .fold-t { font-size: 22px; }
