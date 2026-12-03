@@ -454,13 +454,14 @@ section.first { padding-top: 8px; }
 @media (max-width: 860px) { .sceneview.filmed { grid-template-columns: minmax(0, 1fr); } .sceneview.filmed .scene-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .scene-film { margin: 0; min-width: 0; } .scene-film[hidden], .rp-bar[hidden] { display: none; }
 .sf-view { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r); border: 1px solid var(--media-line); background: var(--s3-void); cursor: pointer; }
-.sf-poster, .sf-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sf-poster, .sf-reel, .sf-video { position: absolute; inset: 0; width: 100%; height: 100%; } .sf-poster, .sf-video { object-fit: cover; }
 .sf-poster:not([src]) { visibility: hidden; }
-.sf-video { opacity: 0; transition: opacity .25s linear; } .sf-view.live .sf-video { opacity: 1; }
-.sf-tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 10px; padding: 6px 11px; border-radius: 999px; background: var(--tag-glass); color: var(--world); font: 600 13px/1 var(--body); pointer-events: none; }
+/* one film per level seen, stacked: the chosen level's fades in on top of the one before, which stays opaque under it meanwhile */
+.sf-reel { isolation: isolate; } .sf-video { opacity: 0; transition: opacity .25s linear; } .sf-video.on { opacity: 1; }
+.sf-tag { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; align-items: center; gap: 10px; padding: 6px 11px; border-radius: 999px; background: var(--tag-glass); color: var(--world); font: 600 13px/1 var(--body); pointer-events: none; }
 .sf-tag:empty { display: none; }
 .sf-none { display: none; position: absolute; inset: 0; margin: 0; max-width: none; place-items: center; text-align: center; font-size: 14px; color: var(--ink-2); }
-.scene-film.none .sf-view { cursor: default; } .scene-film.none .sf-none { display: grid; } .scene-film.none .sf-poster, .scene-film.none .sf-video { display: none; }
+.scene-film.none .sf-view { cursor: default; } .scene-film.none .sf-none { display: grid; } .scene-film.none .sf-poster, .scene-film.none .sf-reel { display: none; }
 .key .cam[hidden] { display: none; } .key .cam i { border-radius: 50%; background: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .sf-video { transition: none; } }
 .rp-gloss { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-2); display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
