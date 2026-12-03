@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://stevenlk.xyz/activebench/assets/video/ActiveBench_video_poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
-<link rel="stylesheet" href="page.css?v=8ea2e60cf7">
+<link rel="stylesheet" href="page.css?v=fa46365a5f">
 <link rel="stylesheet" href="hero.css?v=3c7d82bbca">
 <link rel="stylesheet" href="results.css?v=b9bdceab0f">
 </head>
@@ -279,9 +279,10 @@
       <div class="wrap">
         <div class="shot"><div class="shot-t"><p class="ch-tag">In short</p><h2 id="tldr-h">TL;DR</h2></div></div>
         <ul class="tldr-list">
-          <li>Active reconstruction methods are usually compared in static scenes, with poses and depth given and planning time left out of the budget.</li>
-          <li><b>ActiveBench</b> is a simulation benchmark with unknown scene bounds, declared inputs, dynamic distractors and one live clock that never pauses: <span data-ab="scenes">6</span> indoor scenes at <span data-ab="levels">4</span> dynamic levels, from static to people and objects moving.</li>
-          <li><b>RAUM</b>, our reference method, shows that this setting can be solved without privileged inputs. In <span data-ab="flights">648</span> flights of <span data-ab="methods">9</span> methods with the same 300&nbsp;s and compute, it reaches the highest average PSNR (<span data-ab="psnr">21.09</span>&nbsp;dB) and coverage (<span data-ab="coverage">59.1</span>&nbsp;%), although the baselines receive ground-truth poses and depth. Its thinking overhead is <span data-ab="overhead">7&ndash;98&times;</span> lower than that of prior methods.</li>
+          <li>Active reconstruction is usually compared in static scenes, with poses and depth given and planning time uncounted.</li>
+          <li class="is-bench"><b>ActiveBench</b> runs every method on one live clock: the world, the sensors and the drone keep going while it computes. Each method declares its inputs, from RGB&nbsp;+&nbsp;IMU alone to ground-truth poses and depth. <span data-ab="scenes">6</span> indoor scenes at <span data-ab="levels">4</span> dynamic levels, from static to people and objects moving.</li>
+          <li>Under the same 300&nbsp;s, planning overhead can outweigh sophisticated view selection.</li>
+          <li class="is-raum"><b>RAUM</b>, our reference method, uses RGB&nbsp;+&nbsp;IMU only and plans while it flies. In <span data-ab="flights">648</span> flights of <span data-ab="methods">9</span> methods, it reaches the highest average PSNR (<span data-ab="psnr">21.09</span>&nbsp;dB) and coverage (<span data-ab="coverage">59.1</span>&nbsp;%), although the baselines receive ground-truth poses and depth; its thinking overhead is <span data-ab="overhead">7&ndash;98&times;</span> lower.</li>
         </ul>
         <details class="more" id="abstract"><summary>Abstract</summary><p id="abstract-text"></p></details>
         <div class="cite" id="cite" hidden><div class="cite-h"><h3>Citation</h3><button class="btn ghost" id="copy-bib" type="button">Copy BibTeX</button></div><pre class="bib" id="bib"></pre></div>

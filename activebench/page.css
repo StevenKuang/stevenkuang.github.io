@@ -368,7 +368,7 @@ table.data { border-collapse: collapse; width: 100%; font-size: 14.5px; font-var
 .tldr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .tldr-list li { position: relative; padding-left: 20px; font-size: 17px; line-height: 1.55; max-width: 92ch; text-wrap: pretty; }
 .tldr-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; border-radius: 2px; background: var(--ink-3); }
-.tldr-list li:nth-child(2)::before { background: var(--bench); } .tldr-list li:nth-child(3)::before { background: var(--raum); }
+.tldr-list li.is-bench::before { background: var(--bench); } .tldr-list li.is-raum::before { background: var(--raum); }
 .tldr-list li b, .tldr-list li [data-ab] { font-weight: 600; }
 .tldr-list [data-ab] { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tldr details.more { margin-top: 22px; } .tldr details.more p { font-size: 16px; line-height: 1.6; max-width: 92ch; margin: 12px 0 0; }
