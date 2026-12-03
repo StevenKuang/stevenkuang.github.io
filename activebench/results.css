@@ -1,0 +1,63 @@
+/* ---- results and video (results.js, page.js): the summary panels' marks, the folded tables, the video row.
+   Colors only through the tokens of :root in page.css. ---- */
+
+/* summary panels */
+.marks .yes { color: var(--res-yes); } .marks .gen { color: var(--res-gen); } .marks .no { color: var(--ink-3); }
+#scatter .pt:not(.ours) { fill: var(--res-point); }
+#scatter .pt, #scatter .halo { transform-box: fill-box; transform-origin: center; }
+#scatter .halo { pointer-events: none; }
+#scatter .pt:focus { outline: none; } #scatter .pt:focus-visible { stroke: var(--ink); stroke-width: 2; }
+.ring-track { stroke: var(--line); }
+.rings svg { color: var(--res-point); }
+.summary svg .ring-num { font: 500 38px var(--display); fill: var(--raum); font-variant-numeric: tabular-nums; }
+.summary svg .ring-of { font: 400 14px var(--body); fill: var(--ink-2); }
+.summary svg .ring-small { font: 600 12.5px var(--body); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.data td.inp { text-align: center; } .data td.inp.on { color: var(--ink); } .data td.inp.off { color: var(--ink-3); }
+
+/* folds: a row with a title, one line on what is inside, and a round chevron; the body opens below it */
+.folds { margin-top: 30px; border-top: 1px solid var(--line); }
+.fold { border-bottom: 1px solid var(--line); }
+.fold-h { margin: 0; font: inherit; letter-spacing: normal; }
+.fold-btn { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 18px;
+  padding: 16px 4px 16px 6px; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.fold-btn:focus-visible { outline: 2px solid var(--bench); outline-offset: -2px; }
+.fold-t { font: 500 20px/1.25 var(--display); letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.fold-s { font-size: 14px; line-height: 1.4; color: var(--ink-2); min-width: 0; }
+.fold-c { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); position: relative; flex: none;
+  transition: transform .34s cubic-bezier(.2, .7, .2, 1), background-color .2s, border-color .2s; }
+.fold-c::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-right: 1.6px solid var(--ink-2); border-bottom: 1.6px solid var(--ink-2);
+  transform: translate(-50%, -70%) rotate(45deg); }
+.fold-btn:hover .fold-c { background: var(--panel); border-color: var(--ink-3); }
+.fold.open > .fold-h .fold-c { transform: rotate(180deg); }
+.fold-body.moving { overflow: hidden; }
+.fold-in { padding: 2px 0 24px; }
+.fold-in .controls .csv { margin-left: auto; padding: 8px 14px; font-size: 14px; }
+@media (max-width: 640px) {
+  .fold-btn { grid-template-columns: minmax(0, 1fr) auto; }
+  .fold-t { white-space: normal; } .fold-s { grid-row: 2; grid-column: 1; } .fold-c { grid-row: 1 / span 2; grid-column: 2; }
+  .fold-in .controls .csv { margin-left: 0; }
+}
+
+/* the video: a slim row (poster, title, length, a play button) until it is opened */
+#video { padding-block: 4px; }
+.fold.vid { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.vid .fold-btn { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 12px 10px 10px; border-radius: var(--r); }
+.vid .fold-t { font-size: 22px; }
+.vid .fold-s { display: flex; }
+.vid-thumb { width: 104px; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: var(--line); display: block; }
+.vid-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.vid-thumb img:not([src]) { visibility: hidden; }
+.vid-go { display: inline-flex; align-items: center; gap: 9px; padding: 10px 18px 10px 15px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg);
+  font: 500 15px/1 var(--body); transition: background-color .2s, color .2s, border-color .2s; }
+.vid-go i { width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.vid.open .vid-go { background: var(--bg); color: var(--ink); border-color: var(--line); }
+.vid.open .vid-go i { display: none; }
+.vid .fold-in { padding: 0 10px 10px; }
+.vid .stage { border-radius: 8px; }
+@media (max-width: 640px) {
+  .vid .fold-btn { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; }
+  .vid-thumb { width: 72px; grid-row: 1 / span 2; }
+  .vid .fold-t { grid-row: 1; grid-column: 2; font-size: 19px; } .vid .fold-s { grid-row: 2; grid-column: 2; }
+  .vid-go { grid-row: 1 / span 2; grid-column: 3; padding: 9px 14px 9px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .fold-c, .vid-go { transition: none; } }
