@@ -127,8 +127,8 @@
     video.muted = true;
     const tag = el('span', { class: 'sf-tag' }), none = el('p', { class: 'sf-none', text: 'No camera film of this scene.' }), view = el('div', { class: 'sf-view', role: 'img' }, poster, video, tag, none);
     const play = el('button', { class: 'rp-play', type: 'button' }), range = el('input', { type: 'range', class: 'rp-range', min: 0, max: 30, step: .1, value: 0, 'aria-label': 'Time in the camera film' }), time = el('span', { class: 'rp-time' });
-    const bar = el('div', { class: 'rp-bar' }, play, range, time), credit = el('p', { class: 'note sf-credit' });
-    host.append(view, bar, credit); host.hidden = false; $('#sceneview').classList.add('filmed'); $('#key-film').hidden = false;
+    const bar = el('div', { class: 'rp-bar' }, play, range, time);
+    host.append(view, bar); host.hidden = false; $('#sceneview').classList.add('filmed'); $('#key-film').hidden = false;
     const s = { e: null, near: false, seen: false, wanted: !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData, src: null, at: null, raf: 0 };
     const ready = () => !!s.e && s.src === s.e.src && video.readyState >= 1;
     const cur = () => !s.e ? 0 : s.at != null ? s.at : ready() ? Math.min(video.currentTime, s.e.duration_s) : s.e.poster_s;   // seconds into the film
@@ -165,14 +165,13 @@
     return { state: s, video, set(key) {
       const e = films[key] || null; if (e === s.e) return;
       s.e = e; s.at = null; s.src = null; view.classList.remove('live'); video.pause(); video.removeAttribute('src'); video.load(); poster.removeAttribute('src');
-      host.classList.toggle('none', !e); bar.hidden = !e; tag.textContent = ''; credit.textContent = '';
+      host.classList.toggle('none', !e); bar.hidden = !e; tag.textContent = '';
       if (e) {
         const d = (sceneOf(key).distractors || {})[e.level] || {}, level = (levels.find(l => l.key === e.level) || {}).label || e.level.toUpperCase();
         tag.append(el('b', { text: level }), el('span', { class: 'counts' }, el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))));
         view.setAttribute('aria-label', 'Camera film through the ' + sceneName(key) + ' at level ' + level + ', with its ' + words(d.people ?? 0, 'person', 'people') + ' and ' + words(d.objects ?? 0, 'moving object', 'moving objects')
           + '. The camera path was made for this film; it is not a flight of a method.');
         range.max = e.duration_s;
-        ((site.scene_credits || {})[key] || []).forEach(([text, href]) => credit.append(href ? el('a', { href, target: '_blank', rel: 'noopener', text }) : text));
       } else view.removeAttribute('aria-label');
       sceneView.follow(e ? { path: e.camera, time: () => e.t0 + cur(), pose } : null); load(); sync(); } };
   })();

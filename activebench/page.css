@@ -461,7 +461,6 @@ section.first { padding-top: 8px; }
 .sf-tag:empty { display: none; }
 .sf-none { display: none; position: absolute; inset: 0; margin: 0; max-width: none; place-items: center; text-align: center; font-size: 14px; color: var(--ink-2); }
 .scene-film.none .sf-view { cursor: default; } .scene-film.none .sf-none { display: grid; } .scene-film.none .sf-poster, .scene-film.none .sf-video { display: none; }
-.sf-credit { margin-top: 8px; } .sf-credit:empty { display: none; } .sf-credit a { color: inherit; }
 .key .cam[hidden] { display: none; } .key .cam i { border-radius: 50%; background: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .sf-video { transition: none; } }
 .rp-gloss { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-2); display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
