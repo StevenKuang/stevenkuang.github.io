@@ -195,21 +195,38 @@ window.ABReplay = (function () {
     return api;
   }
 
-  /* SceneView: the world alone, people and objects on their routes */
+  /* the camera of a film on a plan: its whole path, where it is now, and its field of view as a cone (3 m long, to scale) */
+  function drawCamera(g, fr, cam) {
+    const p = cam.path, now = cam.pose(); if (!p || !now) return;
+    g.strokeStyle = T.css('--ink-2'); g.lineWidth = 1.5; g.lineJoin = g.lineCap = 'round'; g.globalAlpha = .6; g.setLineDash([1, 5]); g.beginPath();
+    for (let i = 0; i < p.x.length; i++) { const X = fr.px(p.x[i] / 100), Y = fr.py(p.y[i] / 100); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+    g.stroke(); g.setLineDash([]);
+    const x = fr.px(now.x), y = fr.py(now.y), a = now.yaw * Math.PI / 180, half = (p.hfov_deg || 75) * Math.PI / 360, r = 3 * fr.s;
+    g.fillStyle = T.css('--ink'); g.globalAlpha = .14; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - half, a + half); g.closePath(); g.fill();
+    g.strokeStyle = T.css('--ink'); g.globalAlpha = .45; g.lineWidth = 1; g.beginPath(); g.moveTo(x + r * Math.cos(a - half), y + r * Math.sin(a - half)); g.lineTo(x, y); g.lineTo(x + r * Math.cos(a + half), y + r * Math.sin(a + half)); g.stroke();
+    g.globalAlpha = 1; g.fillStyle = T.css('--plan-floor'); g.beginPath(); g.arc(x, y, 6.5, 0, 6.2832); g.fill(); g.fillStyle = T.css('--ink'); g.beginPath(); g.arc(x, y, 5, 0, 6.2832); g.fill();
+  }
+
+  /* SceneView: the world alone, people and objects on their routes. A camera film can take its clock (follow): the
+     plan then shows the scene at the film's time and where the film's camera is, and its own bar is put away. */
   function SceneView(host, opts = {}) {
-    const view = { cell: null, level: 3 };
+    const view = { cell: null, level: 3, cam: null };
     const clock = Clock(300, t => draw(t)); clock.wanted = true; clock.speed = opts.speed || 8;
     const plan = el('canvas', { class: 'rp-plan big' }), bar = opts.bare ? null : toolbar(clock);
     host.textContent = ''; host.append(plan); if (bar) host.append(bar);
     function draw(t) {
-      const cell = view.cell; if (bar) bar.sync(t); if (!cell) return;
+      const cell = view.cell; if (view.cam) t = view.cam.time(); if (bar) bar.sync(t); if (!cell) return;
       const [g, w, h] = fit(plan, aspectOf(cell)), fr = frameOf(cell, w, h, 8), f = t / cell.dt;
       g.clearRect(0, 0, w, h); drawPlan(g, cell, fr);
       for (const a of cell.actors) { if (a.level > view.level) continue; g.strokeStyle = T.css(LEVEL[a.level]); g.globalAlpha = .22; g.lineWidth = 1.2; g.setLineDash(a.kind === 'person' ? [] : [4, 4]); g.beginPath();
         for (let i = 0; i < cell.n; i += 2) { const X = fr.px(a.X[i]), Y = fr.py(a.Y[i]); i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       drawActors(g, cell, fr, f, view.level, opts.bare ? 3 : 5);
+      if (view.cam) drawCamera(g, fr, view.cam);
     }
-    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return load(scene, 'd3').then(cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); return cell; }); } };
+    const api = { clock, show(scene, level) { view.level = Number(level.slice(1)); return load(scene, 'd3').then(cell => { view.cell = cell; cell.redraws.add(() => { if (view.cell === cell) draw(clock.t); }); draw(clock.t); return cell; }); },
+      follow(cam) { const had = !!view.cam; view.cam = cam || null; if (bar) bar.hidden = !!cam; clock.wanted = !cam;
+        if (cam) clock.pause(); else if (had && !still) clock.play(); draw(clock.t); },
+      redraw() { draw(clock.t); } };
     addEventListener('resize', () => draw(clock.t)); T.on(() => draw(clock.t)); visible(host, clock, () => clock.wanted !== false);
     return api;
   }

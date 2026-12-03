@@ -164,11 +164,12 @@
     <div class="wrap">
       <div class="shot"><h2>Scenes and dynamic levels</h2><div class="levels" id="pick-scene-level" role="group" aria-label="Dynamic level"></div></div>
       <p class="lede">Three mesh scenes and three 3D Gaussian Splatting (3DGS) scenes. D0 is static; D1 to D3 add people and objects.</p>
-      <div class="sceneview">
+      <div class="sceneview" id="sceneview">
         <div class="scene-list" id="scene-list" role="group" aria-label="Scene"></div>
+        <figure class="scene-film" id="scene-film" hidden></figure>
         <div class="panel scene-stage"><div id="scene-view"></div><dl class="scene-facts" id="scene-facts"></dl></div>
       </div>
-      <div class="key"><span><i class="p"></i>person</span><span><i></i>object</span><span class="routes">routes <i class="r1"></i>D1 <i class="r2"></i>D2 <i class="r3"></i>D3</span></div>
+      <div class="key"><span><i class="p"></i>person</span><span><i></i>object</span><span class="routes">routes <i class="r1"></i>D1 <i class="r2"></i>D2 <i class="r3"></i>D3</span><span class="cam" id="key-film" hidden><i></i>film camera: its own path, not a method&rsquo;s flight</span></div>
     </div>
   </section>
 
@@ -329,6 +330,7 @@
 <script src="views.js"></script>
 <script src="assets/splats/index.js"></script>
 <script src="assets/gt/index.js"></script>
+<script src="assets/flythrough/index.js"></script>
 <script src="remote.js"></script>
 <script src="scene3d.js"></script>
 <script src="hero.js"></script>

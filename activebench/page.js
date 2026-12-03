@@ -113,8 +113,69 @@
     host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => pick(b.dataset.k))); pick(first);
   });
 
-  /* scenes: the world alone */
+  /* scenes: the world alone, and beside the plan a camera film of the scene (assets/flythrough/index.js, window.ABFlythrough):
+     a fly-through rendered by the simulator at one level while the episode's clock runs in real time. Its camera path was
+     made for the film and is not a flight. Only the selected scene's film loads, and not before the pane is near the
+     viewport; it plays muted while the pane is on screen and the tab is visible, from the frame of its poster. With
+     reduced motion or a data-saving connection, or where the browser does not start it, the poster waits for the play
+     button. The plan follows the film's clock and shows its camera. */
   const sv = { scene: heroScene, level: 'd3' }, list = $('#scene-list'), sceneView = R ? R.SceneView($('#scene-view'), { speed: 8 }) : null;
+  const films = (window.ABFlythrough || {}).scenes || {};
+  const film = (() => {
+    const host = $('#scene-film'); if (!host || !sceneView || !Object.keys(films).length) return null;
+    const poster = el('img', { class: 'sf-poster', alt: '', decoding: 'async' }), video = el('video', { class: 'sf-video', 'aria-hidden': 'true', tabindex: '-1', preload: 'none', muted: '', playsinline: '', loop: '' });
+    video.muted = true;
+    const tag = el('span', { class: 'sf-tag' }), none = el('p', { class: 'sf-none', text: 'No camera film of this scene.' }), view = el('div', { class: 'sf-view', role: 'img' }, poster, video, tag, none);
+    const play = el('button', { class: 'rp-play', type: 'button' }), range = el('input', { type: 'range', class: 'rp-range', min: 0, max: 30, step: .1, value: 0, 'aria-label': 'Time in the camera film' }), time = el('span', { class: 'rp-time' });
+    const bar = el('div', { class: 'rp-bar' }, play, range, time), credit = el('p', { class: 'note sf-credit' });
+    host.append(view, bar, credit); host.hidden = false; $('#sceneview').classList.add('filmed'); $('#key-film').hidden = false;
+    const s = { e: null, near: false, seen: false, wanted: !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData, src: null, at: null, raf: 0 };
+    const ready = () => !!s.e && s.src === s.e.src && video.readyState >= 1;
+    const cur = () => !s.e ? 0 : s.at != null ? s.at : ready() ? Math.min(video.currentTime, s.e.duration_s) : s.e.poster_s;   // seconds into the film
+    const playing = () => ready() && !video.paused;
+    const pose = () => { const c = s.e.camera, f = Math.max(0, Math.min(c.x.length - 1, cur() / c.dt)), i = Math.floor(f), j = Math.min(c.x.length - 1, i + 1), u = f - i;
+      return { x: (c.x[i] + (c.x[j] - c.x[i]) * u) / 100, y: (c.y[i] + (c.y[j] - c.y[i]) * u) / 100, yaw: c.yaw[i] + ((((c.yaw[j] - c.yaw[i]) % 360) + 540) % 360 - 180) * u }; };
+    const dress = () => { const on = playing(), t = cur();
+      play.dataset.state = on ? 'playing' : 'paused'; play.setAttribute('aria-label', on ? 'Pause the camera film' : 'Play the camera film');
+      if (!s.e) return;
+      if (document.activeElement !== range || on) range.value = t;
+      range.setAttribute('aria-valuetext', 'second ' + Math.round(t) + ' of ' + Math.round(s.e.duration_s));
+      time.textContent = 't = ' + Math.round(s.e.t0 + t) + ' s'; sceneView.redraw(); };
+    const frame = () => { s.raf = 0; if (!playing()) return; dress(); s.raf = requestAnimationFrame(frame); };
+    const load = force => { const e = s.e; if (!e || !s.near) return;
+      if (poster.getAttribute('src') !== e.poster) poster.src = e.poster;
+      if ((s.wanted || force) && s.src !== e.src) { s.src = e.src; video.src = e.src; video.load(); } };
+    const sync = () => { const go = !!s.e && s.wanted && s.seen && !document.hidden;
+      if (go) { load(); if (s.src && video.paused) { const p = video.play(); if (p && p.catch) p.catch(err => { if (err && err.name === 'NotAllowedError') { s.wanted = false; dress(); } }); } }
+      else if (!video.paused) video.pause();
+      dress(); };
+    const toggle = () => { s.wanted = !playing(); if (s.wanted) s.near = s.seen = true; sync(); };
+    video.addEventListener('loadedmetadata', () => { if (!s.e) return; video.currentTime = s.at != null ? s.at : s.e.poster_s; s.at = null; });
+    ['seeked', 'playing'].forEach(ev => video.addEventListener(ev, () => { if (ready() && video.readyState >= 2) view.classList.add('live'); if (!s.raf) s.raf = requestAnimationFrame(frame); dress(); }));
+    video.addEventListener('pause', dress);
+    video.addEventListener('error', () => { if (video.getAttribute('src')) { s.src = null; s.wanted = false; view.classList.remove('live'); dress(); } });
+    play.addEventListener('click', toggle); view.addEventListener('click', toggle);
+    range.addEventListener('input', () => { if (!s.e) return; s.near = true; s.at = Number(range.value); load(true); if (ready()) { video.currentTime = s.at; s.at = null; } dress(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { s.near = true; load(); } }), { rootMargin: '600px 0px' }).observe(host);
+      new IntersectionObserver(es => es.forEach(en => { s.seen = en.isIntersecting; sync(); }), { threshold: .2 }).observe(view);
+    } else s.near = s.seen = true;
+    document.addEventListener('visibilitychange', sync);
+    const words = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    return { state: s, video, set(key) {
+      const e = films[key] || null; if (e === s.e) return;
+      s.e = e; s.at = null; s.src = null; view.classList.remove('live'); video.pause(); video.removeAttribute('src'); video.load(); poster.removeAttribute('src');
+      host.classList.toggle('none', !e); bar.hidden = !e; tag.textContent = ''; credit.textContent = '';
+      if (e) {
+        const d = (sceneOf(key).distractors || {})[e.level] || {}, level = (levels.find(l => l.key === e.level) || {}).label || e.level.toUpperCase();
+        tag.append(el('b', { text: level }), el('span', { class: 'counts' }, el('span', {}, el('i', { class: 'p' }), String(d.people ?? 0)), el('span', {}, el('i'), String(d.objects ?? 0))));
+        view.setAttribute('aria-label', 'Camera film through the ' + sceneName(key) + ' at level ' + level + ', with its ' + words(d.people ?? 0, 'person', 'people') + ' and ' + words(d.objects ?? 0, 'moving object', 'moving objects')
+          + '. The camera path was made for this film; it is not a flight of a method.');
+        range.max = e.duration_s;
+        ((site.scene_credits || {})[key] || []).forEach(([text, href]) => credit.append(href ? el('a', { href, target: '_blank', rel: 'noopener', text }) : text));
+      } else view.removeAttribute('aria-label');
+      sceneView.follow(e ? { path: e.camera, time: () => e.t0 + cur(), pose } : null); load(); sync(); } };
+  })();
   const drawScenes = () => {
     list.textContent = '';
     scenes.forEach(s => { const d = (s.distractors || {})[sv.level];
@@ -125,6 +186,7 @@
     [['floor', num(s.area_m2) != null ? fmt(s.area_m2, 0) + ' m²' : null], ['ceiling', num(s.ceiling_m) != null ? fmt(s.ceiling_m, 1) + ' m' : null], ['layout', sceneName(s.key).includes(s.layout) ? null : s.layout]]
       .filter(f => f[1]).forEach(([k, v]) => facts.append(el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
     if (sceneView) sceneView.show(sv.scene, sv.level).catch(() => {});
+    if (film) film.set(sv.scene);
   };
   levelSwitch($('#pick-scene-level'), () => sv.level, k => { sv.level = k; drawScenes(); });
   drawScenes();
