@@ -59,7 +59,7 @@
   /* the header: the chapters as segments. A line runs down the page with the scroll position, from the top of the
      window at the start to its bottom at the end; a chapter is filled as far as the line has passed through it, and
      the chapter the line is in is the current one. The clock reads the same position as the time of one 300 s flight. */
-  const clock = $('#clock-read'), arc = $('#budget-arc'), C = 2 * Math.PI * 72, bar = $('#topbar');
+  const clock = $('#clock-read'), arc = $('#budget-arc'), C = 2 * Math.PI * 72, bar = $('#topbar'), flightState = $('#flight-state');
   const chapters = [...document.querySelectorAll('.chapter[data-ch]')].map(node => ({ node, link: $('#chapters a[data-ch="' + node.dataset.ch + '"]') })).filter(c => c.link);
   let ticking = false;
   const tick = () => {
@@ -69,6 +69,7 @@
     chapters.forEach(c => { const r = c.node.getBoundingClientRect(); c.link.style.setProperty('--p', Math.min(1, Math.max(0, (line - r.top) / (r.height || 1))).toFixed(4)); if (line >= r.top - 1) current = c; });
     chapters.forEach(c => { if (c === current) c.link.setAttribute('aria-current', 'true'); else c.link.removeAttribute('aria-current'); });
     clock.textContent = 't = ' + Math.round(300 * p) + ' s';
+    flightState.textContent = p > 0.995 ? '· landed' : '· in the air';          // the visit counter's line in the footer
   };
   const ask = () => { if (!ticking) { ticking = true; requestAnimationFrame(tick); } };
   addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
@@ -604,5 +605,32 @@
       () => { const r = document.createRange(); r.selectNodeContents($('#bib')); getSelection().removeAllRanges(); getSelection().addRange(r); }));
   }
   $('#foot-2').textContent = site.footer || '';
+
+  /* the visit counter: every visit is one flight of this page. site.counter names a counting service (hit: add one
+     and read, get: read only) and the hosts that count; a browser counts once per day and only there.
+     On another host the count is only read. Without the setting, or when the service does not answer, the line
+     stays hidden. The number rolls up like a stopwatch when the line comes into view. */
+  const counter = site.counter, flightLine = $('#flight-no');
+  if (counter && counter.hit && counter.get && 'fetch' in window) {
+    const home = (counter.hosts || []).includes(location.hostname), today = new Date().toISOString().slice(0, 10);
+    let seen = false;
+    try { seen = localStorage.getItem('ab-flight') === today; } catch (e) { /* storage unavailable: count the visit */ }
+    fetch(home && !seen ? counter.hit : counter.get).then(r => r.ok ? r.json() : Promise.reject(new Error('no count'))).then(d => {
+      const n = Math.round(Number(d.value));
+      if (!(n > 0)) return;
+      if (home) try { localStorage.setItem('ab-flight', today); } catch (e) { /* as above */ }
+      const out = $('#flight-n'), show = v => { out.textContent = '№ ' + Math.round(v).toLocaleString('en-US'); };
+      show(n); flightLine.hidden = false; ask();
+      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const watch = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        watch.disconnect();
+        const from = Math.max(0, n - Math.min(n, 60)), t0 = performance.now();
+        const roll = t => { const k = Math.min(1, (t - t0) / 1100); show(from + (n - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(roll); };
+        show(from); requestAnimationFrame(roll);
+      }, { threshold: 0.6 });
+      watch.observe(flightLine);
+    }).catch(() => { /* no counter: the page is complete without the line */ });
+  }
   tick(); addEventListener('load', ask);
 })();
