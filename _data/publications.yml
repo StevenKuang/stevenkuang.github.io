@@ -1,5 +1,13 @@
 main:
 
+  - title: "ActiveBench: Benchmarking Indoor Active Reconstruction in a World That Does Not Wait"
+    authors: <strong>Liming Kuang</strong>, Yordanka Velikova, Luca Collorone, Arthur Moreau, Eduardo Pérez-Pellitero, Benjamin Busam
+    conference_short: arXiv 2026
+    conference: arXiv preprint arXiv:2612.04350, 2026.
+    arxiv: https://arxiv.org/abs/2612.04350
+    page: https://stevenlk.xyz/activebench/
+    image: ./assets/img/teaser_activebench.jpg
+
   - title: "ODeform: Learning Continuous 4D Motion for Shape Deformation with Neural ODEs"
     authors: Yordanka Velikova, Mahdi Saleh, <strong>Liming Kuang</strong>, Benjamin Busam
     conference_short: IROS 2026
