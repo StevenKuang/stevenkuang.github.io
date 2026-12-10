@@ -56,6 +56,7 @@ nav.links { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .btn { display: inline-flex; align-items: center; gap: 7px; font: 500 14px/1 var(--body); color: var(--ink); border: 1px solid var(--line-2); border-radius: 999px; padding: 9px 14px; background: var(--bg); }
 .btn:hover { text-decoration: none; border-color: var(--ink-3); }
 .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.off { color: var(--ink-3); border-color: var(--line); cursor: default; } .btn.off small { font-size: 12px; font-weight: 400; }
 
 
 .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; padding-block: 26px 14px; }
@@ -129,10 +130,10 @@ footer p { margin: 0 0 4px; }
     ActiveBench <small>Leaderboard</small>
   </a>
   <nav class="links" aria-label="Links">
-    <a class="btn primary" href="https://github.com/StevenKuang/ActiveBench">
+    <span class="btn off">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>
       Code
-    </a>
+    <small>coming soon</small></span>
     <a class="btn" href="https://arxiv.org/abs/2612.04350">Paper</a>
     <a class="btn" href="../">Project page</a>
     <a class="btn" href="https://huggingface.co/datasets/StevenLKK/activebench-eval">Evaluation data</a>
@@ -171,9 +172,9 @@ footer p { margin: 0 0 4px; }
     <div>
       <h2>Submit</h2>
       <ol>
-        <li>Write an adapter and declare its inputs (<a href="https://github.com/StevenKuang/ActiveBench/blob/main/docs/METHODS.md">guide</a>).</li>
+        <li>Write an adapter and declare its inputs.</li>
         <li>Pass the tier checks: core speed, clock, FisherRF and R3CON.</li>
-        <li>Fly 24 cells × 3 and score them (<a href="https://github.com/StevenKuang/ActiveBench/blob/main/docs/REPRODUCE.md">guide</a>).</li>
+        <li>Fly 24 cells × 3 and score them.</li>
         <li>Open a pull request with the results and the flight records.</li>
       </ol>
     </div>
