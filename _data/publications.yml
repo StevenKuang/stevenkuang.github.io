@@ -8,15 +8,14 @@ main:
     page: https://stevenlk.xyz/activebench/
     image: ./assets/img/teaser_activebench.jpg
 
-  - title: "ODeform: Learning Continuous 4D Motion for Shape Deformation with Neural ODEs"
-    authors: Yordanka Velikova, Mahdi Saleh, <strong>Liming Kuang</strong>, Benjamin Busam
-    conference_short: IROS 2026
-    conference: IEEE/RSJ International Conference on Intelligent Robots and Systems <strong>(IROS)</strong>, 2026.
-    arxiv: https://arxiv.org/abs/2607.20670
-    code: https://github.com/danivelikova/odeform
-    page: https://danivelikova.github.io/odeform/
-    bibtex: /assets/files/bibtex_odeform.txt
-    image: ./assets/img/teaser_odeform.jpg
+  - title: "Re-Aim: Correcting Trajectory Drift in Frozen Video World Models"
+    authors: Alican Karaömer, Yordanka Velikova, <strong>Liming Kuang</strong>, Luca Collorone, Sarah Parisot, Mert Kiray, Weihang Li, HyunJun Jung, Benjamin Busam
+    conference_short: arXiv 2026
+    conference: arXiv preprint arXiv:2612.07976, 2026 (under review).
+    arxiv: https://arxiv.org/abs/2612.07976
+    bibtex: /assets/files/bibtex_reaim.txt
+    image: ./assets/img/teaser_reaim.png
+    image_credit: "Figure 1 by Karaömer et al. (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)"
 
   - title: "ConceptPose: Training-Free Zero-Shot Object Pose Estimation using Concept Vectors"
     authors: <strong>Liming Kuang</strong>, Yordanka Velikova, Mahdi Saleh, Jan-Nico Zaech, Danda Pani Paudel, Benjamin Busam
@@ -39,6 +38,16 @@ main:
     bibtex: /assets/files/bibtex_noderf.txt
     image: ./assets/img/teaser_noderf.png
 
+  - title: "ODeform: Learning Continuous 4D Motion for Shape Deformation with Neural ODEs"
+    authors: Yordanka Velikova, Mahdi Saleh, <strong>Liming Kuang</strong>, Benjamin Busam
+    conference_short: IROS 2026
+    conference: IEEE/RSJ International Conference on Intelligent Robots and Systems <strong>(IROS)</strong>, 2026.
+    arxiv: https://arxiv.org/abs/2607.20670
+    code: https://github.com/danivelikova/odeform
+    page: https://danivelikova.github.io/odeform/
+    bibtex: /assets/files/bibtex_odeform.txt
+    image: ./assets/img/teaser_odeform.jpg
+
   - title: "Still on Target? An Evaluation of IPv6 Target Generation Algorithms"
     authors: Lion Steger, <strong>Liming Kuang</strong>, Johannes Zirngibl, Georg Carle, Oliver Gasser
     conference_short: IEEE TNSM 2026
@@ -47,15 +56,6 @@ main:
     page: https://ipv6hitlist.github.io
     bibtex: /assets/files/bibtex_stillontarget.txt
     image: ./assets/img/teaser_stillontarget.png
-
-  - title: "Topology-Aware and Highly Generalizable Deep Reinforcement Learning for Efficient Retrieval in Multi-Deep Storage Systems"
-    authors: Funing Li, Yuan Tian, Ruben Noortwyck, Jifeng Zhou, <strong>Liming Kuang</strong>, Robert Schulz
-    conference_short: JIM 2026
-    conference: Journal of Intelligent Manufacturing, 2026.
-    pdf: https://link.springer.com/article/10.1007/s10845-025-02654-w
-    arxiv: https://arxiv.org/abs/2506.14787
-    bibtex: /assets/files/bibtex_topology.txt
-    image: ./assets/img/teaser_topology.png
 
   - title: "CathFlow: Self-Supervised Segmentation of Catheters in Interventional Ultrasound Using Optical Flow and Transformers"
     authors: Alex Ranne*, <strong>Liming Kuang*</strong>, Yordanka Velikova*, Nassir Navab, Ferdinando Rodriguez y Baena

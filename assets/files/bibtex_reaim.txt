@@ -1,0 +1,9 @@
+@misc{karaomer2026reaim,
+  title         = {{Re-Aim}: Correcting Trajectory Drift in Frozen Video World Models},
+  author        = {Kara{\"o}mer, Alican and Velikova, Yordanka and Kuang, Liming and Collorone, Luca and Parisot, Sarah and Kiray, Mert and Li, Weihang and Jung, HyunJun and Busam, Benjamin},
+  year          = {2026},
+  eprint        = {2612.07976},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.07976}
+}
