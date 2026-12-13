@@ -3,7 +3,7 @@ main:
   - title: "ActiveBench: Benchmarking Indoor Active Reconstruction in a World That Does Not Wait"
     authors: <strong>Liming Kuang</strong>, Yordanka Velikova, Luca Collorone, Arthur Moreau, Eduardo Pérez-Pellitero, Benjamin Busam
     conference_short: arXiv 2026
-    conference: arXiv preprint arXiv:2612.04350, 2026.
+    conference: arXiv preprint, 2026.
     arxiv: https://arxiv.org/abs/2612.04350
     page: https://stevenlk.xyz/activebench/
     image: ./assets/img/teaser_activebench.jpg
@@ -11,7 +11,7 @@ main:
   - title: "Re-Aim: Correcting Trajectory Drift in Frozen Video World Models"
     authors: Alican Karaömer, Yordanka Velikova, <strong>Liming Kuang</strong>, Luca Collorone, Sarah Parisot, Mert Kiray, Weihang Li, HyunJun Jung, Benjamin Busam
     conference_short: arXiv 2026
-    conference: arXiv preprint arXiv:2612.07976, 2026 (under review).
+    conference: arXiv preprint, 2026.
     arxiv: https://arxiv.org/abs/2612.07976
     bibtex: /assets/files/bibtex_reaim.txt
     image: ./assets/img/teaser_reaim.png
